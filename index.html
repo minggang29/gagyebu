@@ -1999,7 +1999,7 @@ function optRoots(){
   });
   return h;
 }
-function refreshSelects(){fillTypeSel(); cascade(1,'f'); cascade(1,'r');}
+function refreshSelects(){fillTypeSel(); cascade(1,'f'); cascade(1,'r'); renderSMS();}
 function opt(list,ph){return `<option value="">${ph}</option>`+list.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');}
 function cascade(level,p){
   p=p||'f';
@@ -2172,7 +2172,7 @@ function moveCat(id,dir){
   if(i<0||j<0||j>=list.length)return;
   const a=db.cats.indexOf(c), b=db.cats.indexOf(list[j]);
   db.cats[a]=list[j]; db.cats[b]=c;
-  persist(); renderSetup(); renderMonth();
+  persist(); renderSetup(); refreshSelects(); renderMonth();
 }
 /* 같은 자리에 같은 이름이 둘 이상 생긴 경우 — 달마다 따로 만들다 보면 생긴다 */
 function dupGroups(){
@@ -2381,7 +2381,7 @@ $('#catEditor').addEventListener('click',async e=>{
     const v=pick.trim();
     if(v==='1'){
       db.catOff=db.catOff||{}; (db.catOff[curYM]=db.catOff[curYM]||{})[r.dataset.rm]=1;
-      persist(); renderSetup(); renderMonth();
+      persist(); renderSetup(); refreshSelects(); renderMonth();
       toast((+ymp[1])+'월에서 뺐습니다.','ok'); return;
     }
     if(v!=='2'){toast('1 또는 2를 입력해 주세요.','warn');return;}
@@ -3333,8 +3333,9 @@ function hiddenIn(id,ym){
   while(c){ if(off[c.id]||(c.from&&ym<c.from))return true; c=c.parentId?byId(c.parentId):null; }
   return false;
 }
-function leafOptionsHTML(sel,only){
-  const t=mvTargets().filter(x=>!only||only.indexOf(typeOf(x.id))>=0);
+function leafOptionsHTML(sel,only,ym){
+  const t=mvTargets().filter(x=>(!only||only.indexOf(typeOf(x.id))>=0)
+    &&(!hiddenIn(x.id,ym||curYM)||x.id===sel));
   let html='<option value="">분류 선택</option>', grp='';
   t.forEach(x=>{
     const p=x.path.split(' › '), g=p.slice(0,-1).join(' › ')||p[0];
@@ -3420,7 +3421,7 @@ function renderSMS(){
         <div class="sshop"><input type="text" data-sshop value="${esc(x.shop)}" placeholder="가맹점">
           <span>${esc(x.issuer)}${x.card?' ('+esc(x.card)+')':''}${x.hh?' · '+x.hh+':'+x.mi:''}${x.payer?' · '+esc(x.payer):''}${x.kind==='취소'?' · 취소':''}${x.inst&&x.inst!=='일시불'?' · '+esc(x.inst):''}</span></div>
         <div class="samt"><div class="samtin"><span class="sgn${x.kind==='취소'?' plus':''}">${x.kind==='취소'?'+':'−'}</span><input class="binput num" type="number" min="0" step="10" data-samt placeholder="${x.fx?'원화 금액':'금액'}" value="${x.amt||''}"></div>${x.fx?`<span class="fxnote">${esc(x.fx)}${x.ctry?' · '+esc(x.ctry):''}</span>`:''}</div>
-        <select data-scat>${leafOptionsHTML(cat,['expense'])}</select>
+        <select data-scat>${leafOptionsHTML(cat,['expense'],x.date.slice(0,7))}</select>
         <select data-smet>${db.methods.map(m=>`<option${m===me?' selected':''}>${esc(m)}</option>`).join('')}</select>
         <div class="row"><button class="btn sm primary" data-sok="${x.id}">반영</button>${meta.ledgers.length>1?`<button class="btn sm" data-smove="${x.id}" title="다른 가계부로 보내기">보내기</button>`:''}<button class="btn sm ghost" data-sno="${x.id}">무시</button></div>
       </div>`;}).join('')+'</div>';
