@@ -467,6 +467,9 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   padding:10px 14px; margin-bottom:14px; font-size:13px; font-weight:600}
 .cattree{display:flex; flex-direction:column}
 .cnode{display:flex; align-items:center; gap:8px; padding:7px 6px; border-bottom:1px solid var(--line-2)}
+.dupbox{margin-bottom:16px; padding:13px 14px; background:var(--warn-soft);
+  border:1px solid var(--warn); border-radius:var(--r-sm)}
+.dupbox b{display:block; font-size:13.5px; margin-bottom:3px}
 .offbox{margin-top:16px; padding:12px 13px; background:var(--surface-2);
   border:1px dashed var(--line); border-radius:var(--r-sm)}
 .cnode:hover{background:var(--surface-2)}
@@ -2000,19 +2003,27 @@ function refreshSelects(){fillTypeSel(); cascade(1,'f'); cascade(1,'r');}
 function opt(list,ph){return `<option value="">${ph}</option>`+list.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');}
 function cascade(level,p){
   p=p||'f';
+  /* 그 날짜에 쓰지 않는 항목은 빼고 보여 준다 — 고쳐 둔 기록의 항목은 남긴다 */
+  const ym=(p==='f'?(($('#fDate')||{}).value||'').slice(0,7):'')||curYM;
+  const live=(a,sel)=>a.filter(c=>!hiddenIn(c.id,ym)||c.id===sel
+    ||(pickKeep&&descend(c.id).indexOf(pickKeep)>=0));
   if(level<=1){$('#'+p+'L1').innerHTML=optRoots();}
   const l1=$('#'+p+'L1').value;
-  if(level<=2){const k=l1?kids(l1):[]; $('#'+p+'L2').innerHTML=opt(k,k.length?'선택':'없음'); $('#'+p+'L2').disabled=!k.length;}
+  if(level<=2){const k=live(l1?kids(l1):[],$('#'+p+'L2').value);
+    $('#'+p+'L2').innerHTML=opt(k,k.length?'선택':'없음'); $('#'+p+'L2').disabled=!k.length;}
   const l2=$('#'+p+'L2').value;
-  const k2=l2?kids(l2):[]; $('#'+p+'L3').innerHTML=opt(k2,k2.length?'선택':'없음'); $('#'+p+'L3').disabled=!k2.length;
+  const k2=live(l2?kids(l2):[],$('#'+p+'L3').value);
+  $('#'+p+'L3').innerHTML=opt(k2,k2.length?'선택':'없음'); $('#'+p+'L3').disabled=!k2.length;
 }
+let pickKeep=null;
 function setCat(id,p){
-  p=p||'f';
+  p=p||'f'; pickKeep=id;
   const a=[];let c=byId(id);while(c){a.unshift(c.id);c=c.parentId?byId(c.parentId):null;}
   cascade(1,p);
   if(a[0]){$('#'+p+'L1').value=a[0];cascade(2,p);}
   if(a[1]){$('#'+p+'L2').value=a[1];cascade(3,p);}
   if(a[2])$('#'+p+'L3').value=a[2];
+  pickKeep=null;
 }
 function targetCat(p){p=p||'f';return $('#'+p+'L3').value||$('#'+p+'L2').value||$('#'+p+'L1').value||'';}
 ['f','r'].forEach(p=>{
@@ -2093,6 +2104,7 @@ $('#budgetTree').addEventListener('click',e=>{const tw=e.target.closest('[data-t
   const id=tw.dataset.tw; open.has(id)?open.delete(id):open.add(id); renderMonth();});
 $('#budgetTree').addEventListener('input',e=>{const i=e.target.closest('[data-bud]');if(!i)return;
   setBudget(i.dataset.bud,curYM,Number(i.value)||0); persist(); refreshBudgetRows();});
+$('#fDate').addEventListener('change',()=>{const c=targetCat(); cascade(1,'f'); if(c)setCat(c,'f');});
 $('#budgetTree').addEventListener('change',e=>{if(e.target.closest('[data-bud]'))renderMonth();});
 $('#weekBox').addEventListener('click',e=>{
   if(e.target.closest('input,select,button'))return;
@@ -2162,6 +2174,35 @@ function moveCat(id,dir){
   db.cats[a]=list[j]; db.cats[b]=c;
   persist(); renderSetup(); renderMonth();
 }
+/* 같은 자리에 같은 이름이 둘 이상 생긴 경우 — 달마다 따로 만들다 보면 생긴다 */
+function dupGroups(){
+  const map={};
+  db.cats.forEach(c=>{const k=(c.parentId||'-')+'|'+c.name.trim();(map[k]=map[k]||[]).push(c);});
+  return Object.keys(map).map(k=>map[k]).filter(g=>g.length>1);
+}
+/* 한 항목으로 모은다 — 기록·예산·하위·달별 설정을 모두 옮긴다 */
+function mergeCats(group){
+  const keep=group.slice().sort((a,b)=>(a.from||'0000-00').localeCompare(b.from||'0000-00'))[0];
+  const gone=group.filter(c=>c!==keep);
+  let moved=0;
+  gone.forEach(c=>{
+    db.txs.forEach(t=>{if(t.catId===c.id){t.catId=keep.id; t.mod=Date.now(); moved++;}});
+    db.cats.forEach(k=>{if(k.parentId===c.id)k.parentId=keep.id;});
+    (db.recurring||[]).forEach(r=>{if(r.catId===c.id)r.catId=keep.id;});
+    if(db.fixed[c.id]){db.fixed[keep.id]=(db.fixed[keep.id]||0)+db.fixed[c.id]; delete db.fixed[c.id];}
+    Object.keys(db.monthly||{}).forEach(m=>{
+      const o=db.monthly[m]; if(o&&o[c.id]){o[keep.id]=(o[keep.id]||0)+o[c.id]; delete o[c.id];}});
+    Object.keys(db.rules||{}).forEach(r=>{if(db.rules[r]===c.id)db.rules[r]=keep.id;});
+    /* 한쪽이라도 쓰는 달이면 그 달에 쓴다 */
+    Object.keys(db.catOff||{}).forEach(m=>{
+      if(db.catOff[m][c.id]){delete db.catOff[m][c.id];} else delete db.catOff[m][keep.id];});
+  });
+  const froms=group.map(c=>c.from).filter(Boolean);
+  if(froms.length===group.length)keep.from=froms.sort()[0]; else delete keep.from;
+  const ids=gone.map(c=>c.id);
+  db.cats=db.cats.filter(c=>ids.indexOf(c.id)<0);
+  return {name:keep.name,moved,n:gone.length};
+}
 function renderSetup(){
   $$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===db.mode));
   const mm=db.mode==='monthly';
@@ -2195,6 +2236,15 @@ function renderSetup(){
     html+=`<div style="margin:18px 0 6px;font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.06em">${TYPE[t].label.toUpperCase()}</div>`;
     r.forEach((c,i)=>node(c,1,i===0,i===r.length-1));
   });
+  const dups=dupGroups();
+  if(dups.length){
+    html=`<div class="dupbox"><b>이름이 겹치는 항목이 있습니다.</b>
+      <span class="hint">달마다 따로 만들면 이름만 같은 다른 항목이 됩니다. 합치면 기록과 예산이 한곳으로 모입니다.</span>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">`+
+      dups.map(g=>{const par=g[0].parentId?byId(g[0].parentId):null;
+        return `<button class="btn sm primary" data-merge="${g[0].id}">${par?esc(par.name)+' › ':''}${esc(g[0].name)} ${g.length}개 합치기</button>`;}).join('')+
+      '</div></div>'+html;
+  }
   const outs=db.cats.filter(c=>((db.catOff||{})[curYM]||{})[c.id]
     ||(c.from&&curYM<c.from&&!(c.parentId&&hiddenIn(c.parentId))));
   if(outs.length){
@@ -2286,6 +2336,17 @@ $('#catEditor').addEventListener('click',async e=>{
   const up=e.target.closest('[data-cup]'), dn=e.target.closest('[data-cdn]');
   if(up){moveCat(up.dataset.cup,-1); return;}
   if(dn){moveCat(dn.dataset.cdn,1); return;}
+  const mg=e.target.closest('[data-merge]');
+  if(mg){
+    const g=dupGroups().find(x=>x[0].id===mg.dataset.merge); if(!g)return;
+    const par=g[0].parentId?byId(g[0].parentId):null;
+    const cnt=db.txs.filter(t=>g.some(c=>c.id===t.catId)).length;
+    if(!await ask('‘'+(par?par.name+' › ':'')+g[0].name+'’ '+g.length+'개를 하나로 합칩니다.\n\n'+
+      '기록 '+cnt+'건과 각 달의 예산이 한 항목으로 모입니다.',{ok:'합치기'}))return;
+    const r=mergeCats(g);
+    persist(); renderSetup(); refreshSelects(); renderMonth();
+    toast('‘'+r.name+'’ '+(r.n+1)+'개를 합쳤습니다. 기록 '+r.moved+'건을 옮겼습니다.','ok'); return;
+  }
   const bk=e.target.closest('[data-back]');
   if(bk){
     const c=byId(bk.dataset.back); if(!c)return;
@@ -2298,6 +2359,14 @@ $('#catEditor').addEventListener('click',async e=>{
   if(a){const par=byId(a.dataset.add);
     const n=await askText('‘'+(par?par.name:'')+'’ 아래에 추가할 분류 이름을 입력하세요.',{placeholder:'예: 카페·간식'});
     if(!n)return;
+    const same=kids(a.dataset.add).find(c=>c.name.trim()===n.trim());
+    if(same){
+      if(!hiddenIn(same.id)){toast('‘'+n+'’은(는) 이미 있습니다.','warn');return;}
+      const off=(db.catOff||{})[curYM]; if(off)delete off[same.id];
+      if(same.from&&curYM<same.from)same.from=curYM;
+      persist(); renderSetup(); refreshSelects(); renderMonth();
+      toast('이미 있던 ‘'+n+'’을(를) 이 달에도 씁니다.','ok'); return;
+    }
     db.cats.push({id:nid('c'),name:n,parentId:a.dataset.add,type:null,from:curYM});
     const off=(db.catOff||{})[curYM]; if(off)delete off[a.dataset.add];
     open.add(a.dataset.add); persist(); renderSetup(); refreshSelects(); renderMonth();
