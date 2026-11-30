@@ -467,9 +467,6 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   padding:10px 14px; margin-bottom:14px; font-size:13px; font-weight:600}
 .cattree{display:flex; flex-direction:column}
 .cnode{display:flex; align-items:center; gap:8px; padding:7px 6px; border-bottom:1px solid var(--line-2)}
-.cnode.off{opacity:.6}
-.offtag{flex:none; font-size:11px; font-weight:700; color:var(--warn);
-  background:var(--warn-soft); border-radius:999px; padding:2px 9px; white-space:nowrap}
 .cnode:hover{background:var(--surface-2)}
 .cnode .grow{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .cnode input.rename{border:1px dashed transparent; background:transparent; padding:4px 7px; font-weight:inherit; width:auto; min-width:120px}
@@ -904,7 +901,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
     <!-- ========== 카테고리 · 예산 ========== -->
     <section id="page-setup" class="hide">
       <div class="head">
-        <div><h2>카테고리 · 예산</h2><p>대분류 → 중분류 → 소분류로 나누고, 항목마다 예산을 정합니다.</p></div>
+        <div><h2>카테고리 · 예산</h2><p>대분류 → 중분류 → 소분류로 나누고, 항목마다 예산을 정합니다. 달마다 예산을 달리 잡을 때는, 금액을 넣은 항목만 그 달 예산표에 나타납니다.</p></div>
       </div>
 
       <div class="card">
@@ -1433,7 +1430,7 @@ function renderMonth(){
   renderCatChart(list,pv);
   renderTx(list);
   $('#budgetModeHint').textContent=db.mode==='fixed'?'매월 동일 예산 · 금액은 [카테고리 · 예산]에서 수정'
-    :'이 달만의 예산 · 여기서 바로 고치거나 [카테고리 · 예산]에서 달을 골라 편집';
+    :'이 달에 예산을 잡은 항목만 보입니다 · 항목을 더하려면 [카테고리 · 예산]에서 금액을 넣으세요';
 }
 
 /* ── 지출 달력 ── */
@@ -1663,7 +1660,8 @@ function renderBudgetTree(list){
     const pct=b?Math.max(0,Math.min(s/b*100,100)):(free?100:0);
     const cls=!b?(free?'over':''):(goal?(minus?'over':(s>=b?'ok':'')):(s>b?'over':(s/b>0.85?'warn':'ok')));
     const leaf=isLeaf(c.id), kid=kids(c.id);
-    if(archived(c.id,curYM)&&!s&&!b)return;       /* 안 쓰는 달에는 목록에서 뺀다 */
+    /* 달마다 예산을 달리 잡을 때는, 그 달에 쓰지 않는 항목을 목록에서 뺀다 */
+    if(db.mode==='monthly'&&!b&&!s)return;
     const editable=leaf&&db.mode==='monthly';
     html+=`<div class="brow lv${lv} ${minus||free?'over':(!b?'':(goal?(s>=b?'done':''):(s>b?'over':'')))}" data-cid="${c.id}">
       <div class="bname">${kid.length?`<button class="twist ${open.has(c.id)?'open':''}" data-tw="${c.id}">▶</button>`:'<span style="width:16px;flex:none"></span>'}<span class="txt" title="${esc(c.name)}">${esc(c.name)}</span>${dayBadge(c.id)}</div>
@@ -2001,14 +1999,11 @@ function refreshSelects(){fillTypeSel(); cascade(1,'f'); cascade(1,'r');}
 function opt(list,ph){return `<option value="">${ph}</option>`+list.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');}
 function cascade(level,p){
   p=p||'f';
-  /* 그 날짜에 쓰지 않는 분류는 고를 수 없게 한다 */
-  const ym=(p==='f'?(($('#fDate')||{}).value||'').slice(0,7):'')||curYM;
-  const live=a=>a.filter(c=>!archived(c.id,ym));
   if(level<=1){$('#'+p+'L1').innerHTML=optRoots();}
   const l1=$('#'+p+'L1').value;
-  if(level<=2){const k=live(l1?kids(l1):[]); $('#'+p+'L2').innerHTML=opt(k,k.length?'선택':'없음'); $('#'+p+'L2').disabled=!k.length;}
+  if(level<=2){const k=l1?kids(l1):[]; $('#'+p+'L2').innerHTML=opt(k,k.length?'선택':'없음'); $('#'+p+'L2').disabled=!k.length;}
   const l2=$('#'+p+'L2').value;
-  const k2=live(l2?kids(l2):[]); $('#'+p+'L3').innerHTML=opt(k2,k2.length?'선택':'없음'); $('#'+p+'L3').disabled=!k2.length;
+  const k2=l2?kids(l2):[]; $('#'+p+'L3').innerHTML=opt(k2,k2.length?'선택':'없음'); $('#'+p+'L3').disabled=!k2.length;
 }
 function setCat(id,p){
   p=p||'f';
@@ -2181,18 +2176,15 @@ function renderSetup(){
   let html='';
   const node=(c,lv,first,last)=>{
     const k=kids(c.id), leaf=!k.length, t=rootOf(c).type;
-    const off=c.off, dim=archived(c.id,curYM);
-    html+=`<div class="cnode lv${lv}${dim?' off':''}" style="padding-left:${(lv-1)*22}px">
+    html+=`<div class="cnode lv${lv}" style="padding-left:${(lv-1)*22}px">
       ${lv===1?`<span class="tag ${TYPE[t].cls}">${TYPE[t].label}</span>`:'<span style="color:var(--muted);font-size:11px">'+(lv===2?'중':'소')+'</span>'}
       <input class="rename grow" data-ren="${c.id}" value="${esc(c.name)}" style="font-weight:${lv===1?800:lv===2?600:500}">
-      ${off?`<span class="offtag">${off.slice(0,4)}년 ${+off.slice(5)}월부터 안 씀</span>`:''}
       ${t==='income'?''
         :leaf?`<input class="binput num" style="width:124px" type="number" min="0" step="1000" data-fbud="${c.id}" value="${leafBudget(c.id,curYM)||''}" placeholder="예산 없음">`
              :`<span class="subtot num" data-sub="${c.id}" title="하위 항목 합계">${budgetOf(c.id,curYM)?won(budgetOf(c.id,curYM)):'—'}</span>`}
       ${lv<3?`<button class="btn sm" data-add="${c.id}">하위 추가</button>`:''}
       <button class="btn ico" data-cup="${c.id}" title="한 칸 위로" aria-label="한 칸 위로"${first?' disabled':''}>${ICON.up}</button>
       <button class="btn ico" data-cdn="${c.id}" title="한 칸 아래로" aria-label="한 칸 아래로"${last?' disabled':''}>${ICON.down}</button>
-      <button class="btn sm ghost" data-off="${c.id}">${off?'다시 씀':'안 씀'}</button>
       <button class="btn sm ghost" data-rm="${c.id}">삭제</button></div>`;
     k.forEach((x,i)=>node(x,lv+1,i===0,i===k.length-1));
   };
@@ -2282,20 +2274,6 @@ $('#catEditor').addEventListener('click',async e=>{
   const up=e.target.closest('[data-cup]'), dn=e.target.closest('[data-cdn]');
   if(up){moveCat(up.dataset.cup,-1); return;}
   if(dn){moveCat(dn.dataset.cdn,1); return;}
-  const of=e.target.closest('[data-off]');
-  if(of){
-    const c=byId(of.dataset.off); if(!c)return;
-    if(c.off){ delete c.off; persist(); renderSetup(); refreshSelects(); renderMonth();
-      toast('‘'+c.name+'’을(를) 다시 씁니다.','ok'); return; }
-    const [y,m]=curYM.split('-');
-    const kid=descend(c.id).length-1;
-    if(!await ask('‘'+c.name+'’을(를) '+y+'년 '+(+m)+'월부터 쓰지 않습니다.'+
-      (kid?'\n하위 분류 '+kid+'개도 함께 빠집니다.':'')+
-      '\n\n지난 달 예산과 기록은 그대로 남고, 이 달부터 목록과 분류 선택에서만 빠집니다.',
-      {ok:'안 쓰기'}))return;
-    c.off=curYM; persist(); renderSetup(); refreshSelects(); renderMonth();
-    toast((+m)+'월부터 빼 두었습니다.','ok'); return;
-  }
   const a=e.target.closest('[data-add]'), r=e.target.closest('[data-rm]');
   if(a){const par=byId(a.dataset.add);
     const n=await askText('‘'+(par?par.name:'')+'’ 아래에 추가할 분류 이름을 입력하세요.',{placeholder:'예: 카페·간식'});
@@ -2696,7 +2674,8 @@ async function writeFile(){
   renderFsUI();
 }
 function normalize(d){d.monthly=d.monthly||{};d.fixed=d.fixed||{};d.txs=d.txs||[];d.methods=d.methods||[];
-  d.recurring=d.recurring||[];d.recurLog=d.recurLog||{};d.cardDay=d.cardDay||14;d.tomb=d.tomb||{};d.budgetLog=d.budgetLog||{};d.notes=d.notes||{};d.pending=d.pending||[];d.rules=d.rules||{};d.cardMap=d.cardMap||{};d.smsDone=d.smsDone||{};d.rawin=d.rawin||[];d.rawTomb=d.rawTomb||{};d.weekly=d.weekly||{};
+  d.recurring=d.recurring||[];d.recurLog=d.recurLog||{};d.cardDay=d.cardDay||14;d.tomb=d.tomb||{};d.budgetLog=d.budgetLog||{};d.notes=d.notes||{};d.pending=d.pending||[];d.rules=d.rules||{};d.cardMap=d.cardMap||{};d.smsDone=d.smsDone||{};d.rawin=d.rawin||[];d.rawTomb=d.rawTomb||{};
+  d.cats.forEach(c=>{if(c.off)delete c.off;});     /* 예전의 '안 씀' 표시는 더 쓰지 않는다 */d.weekly=d.weekly||{};
   if(d.seeded&&(d.txs.length||d.recurring.length))delete d.seeded;
   if(typeof d.setAt!=='number')d.setAt=d.seeded?0:(d.updatedAt||1);
   /* 예전 기록에 정렬 순번 부여 (같은 날짜 안에서 기존 입력 순서 유지) */
@@ -3237,12 +3216,6 @@ function ruleFor(shop){
   let best=null;
   keys.forEach(k=>{if(shop.indexOf(k)===0||k.indexOf(shop)===0){if(!best||k.length>best.length)best=k;}});
   return best?db.rules[best]:'';
-}
-/* 어느 달부터 쓰지 않기로 한 분류인가 — 조상이 그렇다면 함께 */
-function archived(id,ym){
-  let c=byId(id);
-  while(c){ if(c.off&&(ym||curYM)>=c.off)return true; c=c.parentId?byId(c.parentId):null; }
-  return false;
 }
 function leafOptionsHTML(sel,only){
   const t=mvTargets().filter(x=>!only||only.indexOf(typeOf(x.id))>=0);
