@@ -467,6 +467,8 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   padding:10px 14px; margin-bottom:14px; font-size:13px; font-weight:600}
 .cattree{display:flex; flex-direction:column}
 .cnode{display:flex; align-items:center; gap:8px; padding:7px 6px; border-bottom:1px solid var(--line-2)}
+.offbox{margin-top:16px; padding:12px 13px; background:var(--surface-2);
+  border:1px dashed var(--line); border-radius:var(--r-sm)}
 .cnode:hover{background:var(--surface-2)}
 .cnode .grow{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .cnode input.rename{border:1px dashed transparent; background:transparent; padding:4px 7px; font-weight:inherit; width:auto; min-width:120px}
@@ -901,7 +903,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
     <!-- ========== 카테고리 · 예산 ========== -->
     <section id="page-setup" class="hide">
       <div class="head">
-        <div><h2>카테고리 · 예산</h2><p>대분류 → 중분류 → 소분류로 나누고, 항목마다 예산을 정합니다. 달마다 예산을 달리 잡을 때는, 금액을 넣은 항목만 그 달 예산표에 나타납니다.</p></div>
+        <div><h2>카테고리 · 예산</h2><p>대분류 → 중분류 → 소분류로 나누고, 항목마다 예산을 정합니다. 항목을 더하거나 빼면 위에 고른 달에만 적용되고, 다른 달은 그대로입니다.</p></div>
       </div>
 
       <div class="card">
@@ -1194,7 +1196,7 @@ function curLedger(){return meta.ledgers.find(l=>l.id===meta.current)||meta.ledg
 function rawOf(id){try{return canStore?localStorage.getItem(dbKey(id)):(mem[id]||null);}catch(e){return null;}}
 function writeRaw(id,str){if(canStore){try{localStorage.setItem(dbKey(id),str);}catch(e){}}else mem[id]=str;}
 let lastSig='';
-function setSig(d){return JSON.stringify([d.cats,d.fixed,d.monthly,d.methods,d.recurring,d.recurLog,d.cardDay,d.mode,d.budgetLog,d.notes,d.rules,d.cardMap,d.weekly,d.weekCat]);}
+function setSig(d){return JSON.stringify([d.cats,d.fixed,d.monthly,d.methods,d.recurring,d.recurLog,d.cardDay,d.mode,d.budgetLog,d.notes,d.rules,d.cardMap,d.weekly,d.weekCat,d.catOff]);}
 function persist(){
   const sig=setSig(db);
   if(sig!==lastSig){db.setAt=Date.now(); lastSig=sig; delete db.seeded;}  /* 설정이 바뀐 순간만 기록 */
@@ -1430,7 +1432,7 @@ function renderMonth(){
   renderCatChart(list,pv);
   renderTx(list);
   $('#budgetModeHint').textContent=db.mode==='fixed'?'매월 동일 예산 · 금액은 [카테고리 · 예산]에서 수정'
-    :'이 달에 예산을 잡은 항목만 보입니다 · 항목을 더하려면 [카테고리 · 예산]에서 금액을 넣으세요';
+    :'이 달에 쓰는 항목 · 항목은 [카테고리 · 예산]에서 달마다 더하고 뺍니다';
 }
 
 /* ── 지출 달력 ── */
@@ -1660,8 +1662,7 @@ function renderBudgetTree(list){
     const pct=b?Math.max(0,Math.min(s/b*100,100)):(free?100:0);
     const cls=!b?(free?'over':''):(goal?(minus?'over':(s>=b?'ok':'')):(s>b?'over':(s/b>0.85?'warn':'ok')));
     const leaf=isLeaf(c.id), kid=kids(c.id);
-    /* 달마다 예산을 달리 잡을 때는, 그 달에 쓰지 않는 항목을 목록에서 뺀다 */
-    if(db.mode==='monthly'&&!b&&!s)return;
+    if(hiddenIn(c.id)&&!s)return;                /* 그 달에 뺀 항목 — 쓴 돈이 있으면 남긴다 */
     const editable=leaf&&db.mode==='monthly';
     html+=`<div class="brow lv${lv} ${minus||free?'over':(!b?'':(goal?(s>=b?'done':''):(s>b?'over':'')))}" data-cid="${c.id}">
       <div class="bname">${kid.length?`<button class="twist ${open.has(c.id)?'open':''}" data-tw="${c.id}">▶</button>`:'<span style="width:16px;flex:none"></span>'}<span class="txt" title="${esc(c.name)}">${esc(c.name)}</span>${dayBadge(c.id)}</div>
@@ -2186,13 +2187,24 @@ function renderSetup(){
       <button class="btn ico" data-cup="${c.id}" title="한 칸 위로" aria-label="한 칸 위로"${first?' disabled':''}>${ICON.up}</button>
       <button class="btn ico" data-cdn="${c.id}" title="한 칸 아래로" aria-label="한 칸 아래로"${last?' disabled':''}>${ICON.down}</button>
       <button class="btn sm ghost" data-rm="${c.id}">삭제</button></div>`;
-    k.forEach((x,i)=>node(x,lv+1,i===0,i===k.length-1));
+    const vis=k.filter(x=>!hiddenIn(x.id));
+    vis.forEach((x,i)=>node(x,lv+1,i===0,i===vis.length-1));
   };
   ['expense','saving','income'].forEach(t=>{
-    const r=roots(t); if(!r.length)return;
+    const r=roots(t).filter(c=>!hiddenIn(c.id)); if(!r.length)return;
     html+=`<div style="margin:18px 0 6px;font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.06em">${TYPE[t].label.toUpperCase()}</div>`;
     r.forEach((c,i)=>node(c,1,i===0,i===r.length-1));
   });
+  const outs=db.cats.filter(c=>((db.catOff||{})[curYM]||{})[c.id]
+    ||(c.from&&curYM<c.from&&!(c.parentId&&hiddenIn(c.parentId))));
+  if(outs.length){
+    const oy=curYM.slice(0,4), om=+curYM.slice(5);
+    html+=`<div class="offbox"><span class="hint">${oy}년 ${om}월에 쓰지 않는 항목 — 누르면 다시 넣습니다</span>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:7px">`+
+      outs.map(c=>{const par=c.parentId?byId(c.parentId):null;
+        return `<button class="btn sm" data-back="${c.id}">${par?esc(par.name)+' › ':''}${esc(c.name)}</button>`;}).join('')+
+      '</div></div>';
+  }
   $('#catEditor').innerHTML=html||'<div class="empty"><b>카테고리가 없습니다</b>위에서 대분류를 추가해 주세요.</div>';
   $('#methodChips').innerHTML=db.methods.map(m=>
     `<span class="chip" draggable="true" tabindex="0" data-m="${esc(m)}" title="끌어서 순서 변경 · ← → 키로도 이동">`+
@@ -2274,16 +2286,41 @@ $('#catEditor').addEventListener('click',async e=>{
   const up=e.target.closest('[data-cup]'), dn=e.target.closest('[data-cdn]');
   if(up){moveCat(up.dataset.cup,-1); return;}
   if(dn){moveCat(dn.dataset.cdn,1); return;}
+  const bk=e.target.closest('[data-back]');
+  if(bk){
+    const c=byId(bk.dataset.back); if(!c)return;
+    const off=(db.catOff||{})[curYM]; if(off)delete off[c.id];
+    if(c.from&&curYM<c.from)c.from=curYM;          /* 더 앞선 달부터 쓰기로 한다 */
+    persist(); renderSetup(); refreshSelects(); renderMonth();
+    toast('‘'+c.name+'’을(를) 다시 넣었습니다.','ok'); return;
+  }
   const a=e.target.closest('[data-add]'), r=e.target.closest('[data-rm]');
   if(a){const par=byId(a.dataset.add);
     const n=await askText('‘'+(par?par.name:'')+'’ 아래에 추가할 분류 이름을 입력하세요.',{placeholder:'예: 카페·간식'});
     if(!n)return;
-    db.cats.push({id:nid('c'),name:n,parentId:a.dataset.add,type:null}); open.add(a.dataset.add); persist(); renderSetup(); toast('추가했습니다.','ok');}
+    db.cats.push({id:nid('c'),name:n,parentId:a.dataset.add,type:null,from:curYM});
+    const off=(db.catOff||{})[curYM]; if(off)delete off[a.dataset.add];
+    open.add(a.dataset.add); persist(); renderSetup(); refreshSelects(); renderMonth();
+    toast((+curYM.slice(5))+'월부터 씁니다.','ok');}
   if(r){const ids=descend(r.dataset.rm), cnt=db.txs.filter(t=>ids.indexOf(t.catId)>=0).length, tgt=byId(r.dataset.rm);
-    if(!await ask('‘'+(tgt?tgt.name:'')+'’을(를) 삭제합니다.\n\n하위 분류 '+(ids.length-1)+'개와 관련 기록 '+cnt+'건이 함께 사라집니다.',{ok:'삭제',danger:true}))return;
+    const nm=tgt?tgt.name:'', sub=ids.length-1, ymp=curYM.split('-');
+    const pick=await askText('‘'+nm+'’을(를) 어떻게 할까요?'+(sub?' (하위 '+sub+'개 포함)':'')+
+      '\n\n1. '+ymp[0]+'년 '+(+ymp[1])+'월에서만 빼기 — 다른 달과 기록은 그대로'+
+      '\n2. 모든 달에서 지우기 — 관련 기록 '+cnt+'건도 함께 사라짐',
+      {input:'1',ok:'진행'});
+    if(!pick)return;
+    const v=pick.trim();
+    if(v==='1'){
+      db.catOff=db.catOff||{}; (db.catOff[curYM]=db.catOff[curYM]||{})[r.dataset.rm]=1;
+      persist(); renderSetup(); renderMonth();
+      toast((+ymp[1])+'월에서 뺐습니다.','ok'); return;
+    }
+    if(v!=='2'){toast('1 또는 2를 입력해 주세요.','warn');return;}
+    if(!await ask('‘'+nm+'’을(를) 모든 달에서 지웁니다.\n\n하위 분류 '+sub+'개와 관련 기록 '+cnt+'건이 함께 사라집니다.',{ok:'지우기',danger:true}))return;
     db.cats=db.cats.filter(c=>ids.indexOf(c.id)<0); db.txs=db.txs.filter(t=>ids.indexOf(t.catId)<0);
-    ids.forEach(i=>{delete db.fixed[i]; Object.keys(db.monthly).forEach(m=>delete db.monthly[m][i]);});
-    persist(); renderSetup(); refreshSelects();}
+    ids.forEach(i=>{delete db.fixed[i]; Object.keys(db.monthly).forEach(m=>delete db.monthly[m][i]);
+      Object.keys(db.catOff||{}).forEach(m=>delete db.catOff[m][i]);});
+    persist(); renderSetup(); refreshSelects(); renderMonth();}
 });
 $('#catEditor').addEventListener('change',e=>{
   const ren=e.target.closest('[data-ren]');
@@ -2675,7 +2712,8 @@ async function writeFile(){
 }
 function normalize(d){d.monthly=d.monthly||{};d.fixed=d.fixed||{};d.txs=d.txs||[];d.methods=d.methods||[];
   d.recurring=d.recurring||[];d.recurLog=d.recurLog||{};d.cardDay=d.cardDay||14;d.tomb=d.tomb||{};d.budgetLog=d.budgetLog||{};d.notes=d.notes||{};d.pending=d.pending||[];d.rules=d.rules||{};d.cardMap=d.cardMap||{};d.smsDone=d.smsDone||{};d.rawin=d.rawin||[];d.rawTomb=d.rawTomb||{};
-  d.cats.forEach(c=>{if(c.off)delete c.off;});     /* 예전의 '안 씀' 표시는 더 쓰지 않는다 */d.weekly=d.weekly||{};
+  d.catOff=d.catOff||{};                           /* 달마다 쓰지 않는 항목 */
+  d.cats.forEach(c=>{if(c.off)delete c.off;});d.weekly=d.weekly||{};
   if(d.seeded&&(d.txs.length||d.recurring.length))delete d.seeded;
   if(typeof d.setAt!=='number')d.setAt=d.seeded?0:(d.updatedAt||1);
   /* 예전 기록에 정렬 순번 부여 (같은 날짜 안에서 기존 입력 순서 유지) */
@@ -2890,7 +2928,7 @@ function mergeDoc(local,remote){
   out.rawTomb={}; keep.forEach(k=>out.rawTomb[k]=rt[k]);
   /* 설정: 나중에 고친 쪽을 통째로 사용 */
   if(!remote.seeded&&(remote.setAt||0)>(local.setAt||0)){
-    ['cats','fixed','monthly','methods','recurring','recurLog','cardDay','mode','budgetLog','notes','rules','cardMap','weekly','weekCat'].forEach(k=>{
+    ['cats','fixed','monthly','methods','recurring','recurLog','cardDay','mode','budgetLog','notes','rules','cardMap','weekly','weekCat','catOff'].forEach(k=>{
       if(remote[k]!==undefined)out[k]=remote[k];});
     out.setAt=remote.setAt; delete out.seeded;
   }
@@ -3216,6 +3254,15 @@ function ruleFor(shop){
   let best=null;
   keys.forEach(k=>{if(shop.indexOf(k)===0||k.indexOf(shop)===0){if(!best||k.length>best.length)best=k;}});
   return best?db.rules[best]:'';
+}
+/* 그 달에 빼 둔 항목인가 — 위 단계에서 뺐다면 아래도 함께 빠진다.
+   만든 달보다 앞선 달에도 나타나지 않는다 */
+function hiddenIn(id,ym){
+  ym=ym||curYM;
+  const off=(db.catOff||{})[ym]||{};
+  let c=byId(id);
+  while(c){ if(off[c.id]||(c.from&&ym<c.from))return true; c=c.parentId?byId(c.parentId):null; }
+  return false;
 }
 function leafOptionsHTML(sel,only){
   const t=mvTargets().filter(x=>!only||only.indexOf(typeOf(x.id))>=0);
