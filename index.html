@@ -457,6 +457,22 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   .srow{grid-template-columns:48px minmax(0,1fr) 92px; gap:8px}
 }
 .mbtns{display:flex; justify-content:flex-end; gap:8px; margin-top:22px}
+/* 칸을 나눠 받는 입력창 */
+.fhead{margin-bottom:16px}
+.fhead b{font-size:16px; font-weight:800; display:block}
+.fhead span{display:block; font-size:12.5px; color:var(--muted); font-weight:600; margin-top:4px; line-height:1.55}
+.fhead span.hide{display:none}
+#fBody{display:flex; flex-direction:column; gap:13px}
+.ffield{display:block}
+.ffield > span{display:block; font-size:11.5px; font-weight:800; color:var(--ink-2); margin-bottom:5px}
+.ffield > span i{color:var(--out); font-style:normal; margin-left:3px}
+.ffield input,.ffield select{width:100%}
+.ffield em{display:block; font-size:11px; color:var(--muted); font-weight:600; font-style:normal; margin-top:4px}
+.frow{display:grid; grid-template-columns:1fr 1fr; gap:13px}
+.ferr{margin-top:12px; font-size:12.5px; font-weight:700; color:#A4423E;
+  background:var(--out-soft); border-radius:var(--r-sm); padding:9px 11px}
+.ferr.hide{display:none}
+@media (max-width:400px){.frow{grid-template-columns:1fr}}
 .mbtns .btn{min-width:76px; justify-content:center; text-align:center}
 .btn.danger{background:var(--out); border-color:var(--out); color:#fff}
 .btn.danger:hover{background:#C85B57; border-color:#C85B57; color:#fff}
@@ -1257,6 +1273,14 @@ RegEx 사용    켜기
     <div class="mbtns"><button class="btn" id="mNo">취소</button><button class="btn primary" id="mYes">확인</button></div>
   </div>
 </div>
+<div class="modal hide" id="form">
+  <div class="mbox">
+    <div class="fhead"><b id="fTitle"></b><span id="fSub" class="hide"></span></div>
+    <div id="fBody"></div>
+    <div class="ferr hide" id="fErr"></div>
+    <div class="mbtns"><button class="btn" id="fNo">취소</button><button class="btn primary" id="fYes">추가</button></div>
+  </div>
+</div>
 <div class="modal hide" id="sheet">
   <div class="mbox wide">
     <div class="shead">
@@ -1321,6 +1345,41 @@ function closeModal(v){document.getElementById('modal').classList.add('hide');
   const r=mRes; mRes=null; if(r)r(v);}
 function ask(msg,o){return openModal(msg,o).then(v=>v===true);}
 function askText(msg,o){o=Object.assign({input:'',ok:'추가'},o||{}); return openModal(msg,o);}
+/* 칸을 나눠 받는 입력창 — fields:[{key,label,type,value,ph,hint,options,half}] */
+let fRes=null, fFields=null, fOpt={};
+function askForm(title,fields,o){
+  o=o||{}; fFields=fields; fOpt=o;
+  const ctl=(f,i)=>{
+    const id='ff'+i, v=f.value==null?'':String(f.value);
+    if(f.type==='select')
+      return '<select id="'+id+'">'+f.options.map(op=>
+        '<option value="'+esc(op.v)+'"'+(String(op.v)===v?' selected':'')+'>'+esc(op.t)+'</option>').join('')+'</select>';
+    return '<input id="'+id+'" type="'+(f.type||'text')+'" value="'+esc(v)+'"'+
+      ' placeholder="'+esc(f.ph||'')+'"'+(f.min!=null?' min="'+f.min+'"':'')+
+      (f.max!=null?' max="'+f.max+'"':'')+(f.step?' step="'+f.step+'"':'')+
+      (f.type==='number'?' inputmode="numeric"':'')+'>';
+  };
+  const cell=(f,i)=>'<label class="ffield"><span>'+esc(f.label)+(f.req?'<i>*</i>':'')+'</span>'+
+    ctl(f,i)+(f.hint?'<em>'+esc(f.hint)+'</em>':'')+'</label>';
+  let html='', i=0;
+  while(i<fields.length){
+    if(fields[i].half&&fields[i+1]&&fields[i+1].half){
+      html+='<div class="frow">'+cell(fields[i],i)+cell(fields[i+1],i+1)+'</div>'; i+=2;
+    }else{html+=cell(fields[i],i); i++;}
+  }
+  $('#fBody').innerHTML=html;
+  $('#fTitle').textContent=title;
+  $('#fSub').textContent=o.sub||''; $('#fSub').classList.toggle('hide',!o.sub);
+  $('#fErr').classList.add('hide');
+  $('#fYes').textContent=o.ok||'추가';
+  $('#form').classList.remove('hide');
+  setTimeout(()=>{const e=$('#ff0'); if(e)e.focus();},30);
+  return new Promise(res=>{fRes=res;});
+}
+function formVals(){const o={}; (fFields||[]).forEach((f,i)=>{
+  const el=$('#ff'+i); o[f.key]=el?String(el.value).trim():'';}); return o;}
+function closeForm(v){$('#form').classList.add('hide'); const r=fRes; fRes=null; if(r)r(v);}
+function formErr(msg){const e=$('#fErr'); e.textContent=msg; e.classList.remove('hide');}
 /* 어떤 항목에서 돈이 나갔는지 한눈에 보는 내역 창 */
 let shCtx=null, shByAmt=false;
 function openTxSheet(title,sub,list){
@@ -1370,11 +1429,20 @@ document.getElementById('mYes').onclick=()=>{const I=document.getElementById('mI
   const v=I.value.trim();
   closeModal(mOpt.allowEmpty?v:(v||false));};
 document.getElementById('mNo').onclick=()=>closeModal(false);
+document.getElementById('fYes').onclick=()=>{
+  const v=formVals(), err=fOpt.check?fOpt.check(v):null;
+  if(err)return formErr(err);
+  closeForm(v);};
+document.getElementById('fNo').onclick=()=>closeForm(false);
+document.getElementById('form').onclick=e=>{if(e.target.id==='form')closeForm(false);};
+document.getElementById('fBody').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.tagName!=='SELECT'){e.preventDefault(); document.getElementById('fYes').click();}});
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal(false);};
 document.getElementById('mInput').onkeydown=e=>{if(e.key==='Enter')document.getElementById('mYes').click();};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(mRes)closeModal(false);
+  else if(fRes)closeForm(false);
   else if(shCtx)closeSheet();});
 
 /* ══════════════ 1. 데이터 모델 ══════════════ */
@@ -2884,14 +2952,17 @@ $('#yPrev').onclick=()=>{curYear--;renderYear();};
 $('#yNext').onclick=()=>{curYear++;renderYear();};
 /* ── 큰돈 ── */
 async function bigForm(x){
-  const v=await askText('이름 · 달 · 금액을 쉼표로 적어 주세요.\n예: 자동차세, 6, 350000',
-    {input:x?[x.name,x.m,x.amount].join(', '):'',ok:x?'저장':'추가'});
+  const months=[]; for(let i=1;i<=12;i++)months.push({v:i,t:i+'월'});
+  const v=await askForm(x?'큰돈 고치기':'올해 나갈 큰돈 추가',[
+    {key:'name',label:'이름',req:true,value:x?x.name:'',ph:'자동차세'},
+    {key:'m',label:'나가는 달',type:'select',options:months,value:x?x.m:(new Date().getMonth()+1),half:true},
+    {key:'amount',label:'금액 (원)',type:'number',req:true,step:1000,value:x?x.amount:'',ph:'350000',half:true}
+  ],{ok:x?'저장':'추가',sub:'해마다 한두 번 나가는 돈을 미리 적어 둡니다.',
+     check:v=>!v.name?'이름을 적어 주세요.':(!Number(v.amount)?'금액을 적어 주세요.':null)});
   if(!v)return;
-  const a=v.split(',').map(t=>t.trim());
-  const m=Number(a[1]), amt=Number((a[2]||'').replace(/[^\d-]/g,''));
-  if(!a[0]||!(m>=1&&m<=12)||!amt){toast('이름, 1~12 사이의 달, 금액을 모두 적어 주세요.','warn');return;}
-  if(x){x.name=a[0]; x.m=m; x.amount=amt;}
-  else db.bigs.push({id:nid('b'),name:a[0],m,amount:amt,paid:{}});
+  const m=Number(v.m), amt=Number(v.amount);
+  if(x){x.name=v.name; x.m=m; x.amount=amt;}
+  else db.bigs.push({id:nid('b'),name:v.name,m,amount:amt,paid:{}});
   persist(); renderBig(); toast(x?'고쳤습니다.':'추가했습니다.','ok');
 }
 $('#bigAdd').onclick=()=>bigForm(null);
@@ -2912,13 +2983,15 @@ $('#bigBox').addEventListener('change',e=>{
 
 /* ── 통장 ── */
 async function acctForm(a){
-  const v=await askText('은행 · 용도를 쉼표로 적어 주세요.\n예: 신한, 생활비',
-    {input:a?[a.bank,a.use].join(', '):'',ok:a?'저장':'추가'});
+  const v=await askForm(a?'통장 고치기':'통장 추가',[
+    {key:'bank',label:'은행',req:true,value:a?a.bank:'',ph:'신한',half:true},
+    {key:'use',label:'용도',value:a?a.use:'',ph:'생활비',half:true},
+    {key:'amount',label:'지금 잔액 (원)',type:'number',step:1000,value:a?a.amount:'',ph:'0',
+     hint:'나중에 목록에서 바로 고칠 수 있습니다.'}
+  ],{ok:a?'저장':'추가',check:v=>v.bank?null:'은행 이름을 적어 주세요.'});
   if(!v)return;
-  const t=v.split(',').map(x=>x.trim());
-  if(!t[0]){toast('은행 이름을 적어 주세요.','warn');return;}
-  if(a){a.bank=t[0]; a.use=t[1]||'';}
-  else db.accts.push({id:nid('a'),bank:t[0],use:t[1]||'',amount:0});
+  if(a){a.bank=v.bank; a.use=v.use; a.amount=Number(v.amount)||0;}
+  else db.accts.push({id:nid('a'),bank:v.bank,use:v.use,amount:Number(v.amount)||0});
   persist(); renderAcct();
 }
 $('#acctAdd').onclick=()=>acctForm(null);
@@ -2949,24 +3022,23 @@ $('#assetSnap').onclick=async()=>{
 
 /* ── 저축 목표 ── */
 async function goalForm(g){
-  const cats=roots('saving').length?descend(roots('saving')[0].id):[];
-  const names=cats.slice(1).map(id=>byId(id).name);
-  const v=await askText('이름 · 목표 금액 · 기한(YYYY-MM)을 쉼표로 적어 주세요.\n'+
-    '예: 올해 모으기, 12000000, '+curYear+'-12\n\n'+
-    '뒤에 저축 항목 이름을 하나 더 적으면 그 항목만 셉니다.'+
-    (names.length?'\n있는 항목: '+names.join(', '):''),
-    {input:g?[g.name,g.target,g.due||'',g.catId?(byId(g.catId)||{}).name:''].filter(Boolean).join(', '):'',ok:g?'저장':'추가'});
+  const opts=[{v:'',t:'저축 전체'}];
+  roots('saving').forEach(r=>descend(r.id).forEach(id=>{
+    if(id===r.id&&roots('saving').length===1)return;
+    const c=byId(id); if(c)opts.push({v:id,t:c.name});}));
+  const v=await askForm(g?'목표 고치기':'저축 목표 추가',[
+    {key:'name',label:'목표 이름',req:true,value:g?g.name:'',ph:'올해 1,200만원 모으기'},
+    {key:'target',label:'목표 금액 (원)',type:'number',req:true,step:10000,value:g?g.target:'',ph:'12000000',half:true},
+    {key:'due',label:'기한',type:'month',value:g?(g.due||''):curYear+'-12',half:true},
+    {key:'catId',label:'세는 항목',type:'select',options:opts,value:g?(g.catId||''):'',
+     hint:'‘저축 전체’면 저축으로 기록한 돈을 모두 셉니다.'}
+  ],{ok:g?'저장':'추가',sub:'저축으로 기록한 돈이 쌓이는 만큼 진행률이 저절로 찹니다.',
+     check:v=>!v.name?'목표 이름을 적어 주세요.':(!Number(v.target)?'목표 금액을 적어 주세요.':null)});
   if(!v)return;
-  const a=v.split(',').map(t=>t.trim());
-  const target=Number((a[1]||'').replace(/[^\d]/g,''));
-  if(!a[0]||!target){toast('이름과 목표 금액을 적어 주세요.','warn');return;}
-  const due=/^\d{4}-\d{2}$/.test(a[2]||'')?a[2]:'';
-  let catId='';
-  if(a[3]){const c=db.cats.find(x=>x.name.trim()===a[3]&&typeOf(x.id)==='saving');
-    if(!c){toast('‘'+a[3]+'’이라는 저축 항목이 없습니다.','warn');return;} catId=c.id;}
+  const target=Number(v.target), due=/^\d{4}-\d{2}$/.test(v.due)?v.due:'';
   const from=(g&&g.from)||curYear+'-01';
-  if(g)Object.assign(g,{name:a[0],target,due,catId,from});
-  else db.goals.push({id:nid('g'),name:a[0],target,due,catId,from});
+  if(g)Object.assign(g,{name:v.name,target,due,catId:v.catId,from});
+  else db.goals.push({id:nid('g'),name:v.name,target,due,catId:v.catId,from});
   persist(); renderGoal(); toast(g?'고쳤습니다.':'추가했습니다.','ok');
 }
 $('#goalAdd').onclick=()=>goalForm(null);
