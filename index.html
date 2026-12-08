@@ -896,6 +896,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
       <button class="navbtn" data-page="setup"><span class="dot"></span>카테고리 · 예산</button>
       <button class="navbtn" data-page="plan"><span class="dot"></span>연간 계획</button>
     <div class="subnav" id="subnavPlan">
+      <button data-go="sec-asset">자산 현황</button>
       <button data-go="sec-big">올해 나갈 큰돈</button>
       <button data-go="sec-goal">저축 목표</button>
       <button data-go="sec-wish">위시 리스트</button>
@@ -1296,12 +1297,22 @@ RegEx 사용    켜기
     <!-- ========== 연간 계획 ========== -->
     <section id="page-plan" class="hide">
       <div class="head">
-        <div><h2>연간 계획</h2><p>올해 나갈 큰돈과 모을 돈, 사고 싶은 것을 한곳에 모아 둡니다.</p></div>
+        <div><h2>연간 계획</h2><p>지금 가진 돈, 올해 나갈 큰돈과 모을 돈, 사고 싶은 것을 한곳에 모아 둡니다.</p></div>
         <div class="row">
           <div class="monthnav">
             <button id="pPrev">‹</button><input type="number" id="pPick" style="width:92px; border:0; background:transparent; font-weight:700; text-align:center"><button id="pNext">›</button>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="sec-asset">
+        <div class="card-head"><h3>자산 현황</h3>
+          <div class="row"><button class="btn sm" id="acctAdd">통장 추가</button>
+          <button class="btn sm primary" id="assetSnap">이번 분기 기록</button></div></div>
+        <p class="sub"><b>돈이 남아 있는 통장만</b> 적습니다 — 비상금 · 예적금 · 청약 · 투자처럼 쌓이는 곳.
+        고정비 · 변동비처럼 매달 채워서 다 쓰는 쪼갠 통장은 넣지 않아야, 기록한 날이 월초냐 월말이냐에 따라
+        총자산이 출렁이지 않습니다. 분기마다 한 번 기록해 두면 자산이 어떻게 늘었는지 보입니다.</p>
+        <div id="acctBox"></div>
       </div>
 
       <div class="card" id="sec-big">
@@ -1347,16 +1358,6 @@ RegEx 사용    켜기
         <div id="yChart"><div class="ytip hide" id="yTip"></div></div>
       </div>
       <div class="card"><h3>월별 상세</h3><p class="sub">그 달에 저장된 예산과 실제 지출을 나란히 비교합니다.</p><div id="yTable"></div></div>
-      <div class="card" id="sec-asset">
-        <div class="card-head"><h3>자산 현황</h3>
-          <div class="row"><button class="btn sm" id="acctAdd">통장 추가</button>
-          <button class="btn sm primary" id="assetSnap">이번 분기 기록</button></div></div>
-        <p class="sub"><b>돈이 남아 있는 통장만</b> 적습니다 — 비상금 · 예적금 · 청약 · 투자처럼 쌓이는 곳.
-        고정비 · 변동비처럼 매달 채워서 다 쓰는 쪼갠 통장은 넣지 않아야, 기록한 날이 월초냐 월말이냐에 따라
-        총자산이 출렁이지 않습니다. 분기마다 한 번 기록해 두면 자산이 어떻게 늘었는지 보입니다.</p>
-        <div id="acctBox"></div>
-      </div>
-
       <div class="card"><h3>연간 지출 구성</h3><p class="sub">한 해 동안 어느 항목에 많이 나갔는지 보여줍니다.</p><div id="yCat"></div></div>
     </section>
   </main>
@@ -3080,7 +3081,7 @@ $('#wishBox').addEventListener('click',async e=>{
 
 function renderPlan(){
   $('#pPick').value=curYear;
-  renderBig(); renderGoal(); renderWish();
+  renderAcct(); renderBig(); renderGoal(); renderWish();
 }
 const planYear=d=>{curYear=Math.min(2100,Math.max(2000,curYear+d)); renderPlan();};
 $('#pPrev').onclick=()=>planYear(-1);
@@ -3090,7 +3091,6 @@ $('#pPick').onchange=e=>{const v=Number(e.target.value);
 
 function renderYear(){
   $('#yPick').value=curYear;
-  renderAcct();
   const ms=monthsOf(curYear).map(ym=>{const l=txOf(ym);
     return {ym,n:l.length,inc:sumType(l,'income'),exp:sumType(l,'expense'),sav:sumType(l,'saving'),
             bud:roots('expense').reduce((a,c)=>a+budgetOf(c.id,ym),0),
