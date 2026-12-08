@@ -355,6 +355,63 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .bmeta{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:4px; font-weight:600}
 .binput{text-align:right; padding:6px 9px !important; font-size:13px}
 
+/* ── 올해 나갈 큰돈 · 자산 · 저축 목표 ── */
+.bigrow{display:grid; grid-template-columns:minmax(150px,1fr) 70px 130px 92px minmax(130px,170px);
+  gap:12px; align-items:center; padding:10px 6px; border-bottom:1px solid var(--line-2)}
+.bigrow > div{min-width:0}
+.bigrow.head-row{border-bottom:1px solid var(--line); padding-bottom:9px}
+.bigrow.head-row > div{font-size:11.5px; color:var(--muted); font-weight:700}
+.bigrow.head-row:hover{background:transparent}
+.bigrow:hover{background:var(--surface-2)}
+.bigrow.done{background:linear-gradient(90deg,var(--in-soft),transparent 65%)}
+.bigrow.late{background:linear-gradient(90deg,var(--out-soft),transparent 65%)}
+.bigrow.soon{background:linear-gradient(90deg,var(--warn-soft),transparent 65%)}
+.bigrow .bname{display:flex; align-items:center; gap:7px; font-weight:700; font-size:14px}
+.bigrow .bname{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bigrow.done .bname{color:var(--muted); text-decoration:line-through}
+.bmon{font-size:13px; color:var(--ink-2); font-weight:700}
+.bamt{font-weight:800; font-variant-numeric:tabular-nums}
+.tag.late{background:var(--out-soft); color:#A4423E}
+.tag.soon{background:var(--warn-soft); color:#8A5A16}
+.chk{display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px; font-weight:700; color:var(--ink-2)}
+.chk input{width:16px; height:16px; accent-color:var(--in); cursor:pointer; margin:0}
+.bigsum{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
+  border-top:1px solid var(--line); margin-top:4px; padding:12px 6px 2px; font-weight:700; font-size:13px}
+.bigsum b.up{color:var(--out)} .bigsum b.ok{color:var(--in)}
+.num{text-align:right}
+.acctrow{display:grid; grid-template-columns:minmax(110px,1fr) minmax(110px,1fr) 150px minmax(130px,170px);
+  gap:12px; align-items:center; padding:9px 6px; border-bottom:1px solid var(--line-2)}
+.acctrow > div{min-width:0}
+.acctrow.head-row{border-bottom:1px solid var(--line); padding-bottom:9px}
+.acctrow.head-row > div{font-size:11.5px; color:var(--muted); font-weight:700}
+.acctrow.head-row:hover{background:transparent}
+.acctrow:hover{background:var(--surface-2)}
+.acctrow b{font-size:14px; font-weight:700}
+.ause{font-size:12.5px; color:var(--muted); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.qhist{display:flex; gap:9px; overflow-x:auto; padding:16px 2px 2px; margin-top:12px; border-top:1px solid var(--line)}
+.qcell{position:relative; flex:0 0 auto; min-width:118px; background:var(--surface-2); border:1px solid var(--line);
+  border-radius:var(--r-sm); padding:10px 11px}
+.qcell span{display:block; font-size:11px; color:var(--muted); font-weight:800; letter-spacing:.03em}
+.qcell b{display:block; font-size:14px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums}
+.qcell em{display:block; font-size:11.5px; font-weight:700; font-style:normal; margin-top:2px}
+.qcell em.ok{color:var(--in)} .qcell em.up{color:var(--out)}
+.qrm{position:absolute; top:4px; right:4px; width:19px; height:19px; border:0; border-radius:50%;
+  background:transparent; color:var(--muted); font-size:13px; line-height:1; cursor:pointer; opacity:0; padding:0}
+.qcell:hover .qrm{opacity:1}
+.qrm:hover{background:var(--out-soft); color:#A4423E}
+.goalrow{padding:14px 6px; border-bottom:1px solid var(--line-2)}
+.goalrow:last-child{border-bottom:0}
+.ghead{display:flex; align-items:flex-start; justify-content:space-between; gap:10px 14px; flex-wrap:wrap; margin-bottom:10px}
+.ghead b{font-size:14.5px; font-weight:800; display:block}
+.ghead span{display:block; font-size:11.5px; color:var(--muted); font-weight:700; margin-top:2px}
+.gbar{height:9px; border-radius:20px; background:var(--line-2); overflow:hidden}
+.gbar i{display:block; height:100%; border-radius:20px; background:var(--save); transition:width .5s cubic-bezier(.4,0,.2,1)}
+.gbar i.ok{background:var(--in)}
+.gfoot{display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+  font-size:12.5px; font-weight:700; color:var(--ink-2); margin-top:6px}
+.gfoot .ok{color:var(--in)}
+.goalrow.done .ghead b{color:var(--in)}
+
 /* ── Misc ─────────────────────────────── */
 .banner{display:flex; gap:10px; align-items:flex-start; padding:12px 15px; border-radius:var(--r-md); font-size:13px; margin-bottom:18px; font-weight:500}
 .banner.warn{background:var(--warn-soft); color:#8A5A16; border:1px solid #F0DDB8}
@@ -622,6 +679,18 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   .lv2{padding-left:10px} .lv3{padding-left:20px}
   .lv1 .txt{font-size:13.5px} .lv3 .txt{font-size:12.5px}
   .subtot{width:auto; font-size:12px}
+
+  /* 큰돈 · 통장: 이름 한 줄 → 나머지 */
+  .bigrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 10px; padding:12px 4px}
+  .bigrow.head-row{display:none}
+  .bigrow .bname{grid-column:1/-1}
+  .bamt{text-align:right}
+  .bigrow > .row{grid-column:2; justify-content:flex-end !important}
+  .acctrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:7px 10px; padding:12px 4px}
+  .acctrow.head-row{display:none}
+  .ause{text-align:right}
+  .acctrow .num{text-align:left}
+  .acctrow > .row{justify-content:flex-end !important}
 
   /* 주차별 예산: 주차 한 줄 → 예산 → 쓴 돈·남음 → 진행률 */
 
@@ -1148,6 +1217,29 @@ RegEx 사용    켜기
         <div id="yChart"><div class="ytip hide" id="yTip"></div></div>
       </div>
       <div class="card"><h3>월별 상세</h3><p class="sub">그 달에 저장된 예산과 실제 지출을 나란히 비교합니다.</p><div id="yTable"></div></div>
+      <div class="card" id="sec-big">
+        <div class="card-head"><h3>올해 나갈 큰돈</h3>
+          <button class="btn sm" id="bigAdd">항목 추가</button></div>
+        <p class="sub">자동차세 · 재산세 · 명절 · 경조사처럼 해마다 한두 번 나가는 돈을 미리 적어 둡니다.
+        낸 달에 체크하면 남은 금액이 줄어듭니다.</p>
+        <div id="bigBox"></div>
+      </div>
+
+      <div class="card" id="sec-asset">
+        <div class="card-head"><h3>자산 현황</h3>
+          <div class="row"><button class="btn sm" id="acctAdd">통장 추가</button>
+          <button class="btn sm primary" id="assetSnap">이번 분기 기록</button></div></div>
+        <p class="sub">통장에 지금 얼마 있는지 적어 둡니다. 분기마다 한 번 기록해 두면 자산이 어떻게 늘었는지 보입니다.</p>
+        <div id="acctBox"></div>
+      </div>
+
+      <div class="card" id="sec-goal">
+        <div class="card-head"><h3>저축 목표</h3>
+          <button class="btn sm" id="goalAdd">목표 추가</button></div>
+        <p class="sub">기한까지 얼마를 모을지 정하면, 저축 기록이 쌓이는 만큼 저절로 채워집니다.</p>
+        <div id="goalBox"></div>
+      </div>
+
       <div class="card"><h3>연간 지출 구성</h3><p class="sub">한 해 동안 어느 항목에 많이 나갔는지 보여줍니다.</p><div id="yCat"></div></div>
     </section>
   </main>
@@ -1199,7 +1291,7 @@ function curLedger(){return meta.ledgers.find(l=>l.id===meta.current)||meta.ledg
 function rawOf(id){try{return canStore?localStorage.getItem(dbKey(id)):(mem[id]||null);}catch(e){return null;}}
 function writeRaw(id,str){if(canStore){try{localStorage.setItem(dbKey(id),str);}catch(e){}}else mem[id]=str;}
 let lastSig='';
-function setSig(d){return JSON.stringify([d.cats,d.fixed,d.monthly,d.methods,d.recurring,d.recurLog,d.cardDay,d.mode,d.budgetLog,d.notes,d.rules,d.cardMap,d.weekly,d.weekCat,d.catOff]);}
+function setSig(d){return JSON.stringify([d.cats,d.fixed,d.monthly,d.methods,d.recurring,d.recurLog,d.cardDay,d.mode,d.budgetLog,d.notes,d.rules,d.cardMap,d.weekly,d.weekCat,d.catOff,d.bigs,d.accts,d.assetLog,d.goals]);}
 function persist(){
   const sig=setSig(db);
   if(sig!==lastSig){db.setAt=Date.now(); lastSig=sig; delete db.seeded;}  /* 설정이 바뀐 순간만 기록 */
@@ -2622,8 +2714,92 @@ $('#yChart').addEventListener('pointerdown',e=>{
 });
 $('#yChart').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideYTip();});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#yChart'))hideYTip();});
+/* ── 올해 나갈 큰돈 ── */
+function renderBig(){
+  const box=$('#bigBox'), list=(db.bigs||[]).slice().sort((a,b)=>(a.m||0)-(b.m||0));
+  const y=String(curYear);
+  if(!list.length){box.innerHTML='<div class="empty"><b>아직 적어 둔 큰돈이 없습니다</b>'+
+    '자동차세·재산세·명절비처럼 해마다 나가는 돈을 넣어 두세요.</div>'; return;}
+  const paidSum=list.filter(x=>(x.paid||{})[y]).reduce((a,x)=>a+(x.amount||0),0);
+  const all=list.reduce((a,x)=>a+(x.amount||0),0);
+  const now=new Date(), thisYear=now.getFullYear()===curYear, tm=now.getMonth()+1;
+  box.innerHTML='<div class="bigrow head-row"><div>항목</div><div>달</div>'+
+    '<div class="num">금액</div><div>냈나요</div><div></div></div>'+
+    list.map(x=>{
+      const paid=!!(x.paid||{})[y], late=thisYear&&!paid&&x.m<tm, soon=thisYear&&!paid&&x.m===tm;
+      return `<div class="bigrow${paid?' done':(late?' late':(soon?' soon':''))}" data-bid="${x.id}">
+        <div class="bname">${esc(x.name)}${late?'<span class="tag late">지났어요</span>':(soon?'<span class="tag soon">이번 달</span>':'')}</div>
+        <div class="bmon">${x.m}월</div>
+        <div class="num bamt">${won(x.amount)}</div>
+        <div><label class="chk"><input type="checkbox" data-bpaid="${x.id}"${paid?' checked':''}><span>냈음</span></label></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn sm ghost" data-bedit="${x.id}">수정</button>
+          <button class="btn sm ghost" data-brm="${x.id}">삭제</button></div>
+      </div>`;}).join('')+
+    `<div class="bigsum"><span>${y}년 합계 ${won(all)}</span>
+      <span>낸 돈 ${won(paidSum)} · <b class="${all-paidSum?'up':'ok'}">남은 돈 ${won(all-paidSum)}</b></span></div>`;
+}
+/* ── 자산 현황 ── */
+const qOf=d=>d.getFullYear()+'-Q'+(Math.floor(d.getMonth()/3)+1);
+function renderAcct(){
+  const box=$('#acctBox'), list=db.accts||[];
+  const total=list.reduce((a,x)=>a+(x.amount||0),0);
+  const logs=Object.keys(db.assetLog||{}).sort();
+  const hist=logs.length?`<div class="qhist">`+logs.slice(-8).map((k,i,a)=>{
+    const v=db.assetLog[k].total, prev=i?db.assetLog[a[i-1]].total:null, d=prev===null?null:v-prev;
+    return `<div class="qcell"><span>${k.replace('-',' ')}</span><b>${won(v)}</b>`+
+      (d===null?'':`<em class="${d>=0?'ok':'up'}">${d>=0?'▲ '+won(d):'▼ '+won(-d)}</em>`)+
+      `<button class="qrm" data-qrm="${k}" title="지우기" aria-label="지우기">×</button></div>`;}).join('')+'</div>':'';
+  if(!list.length){box.innerHTML='<div class="empty"><b>적어 둔 통장이 없습니다</b>'+
+    '은행과 용도, 지금 잔액을 넣어 두세요.</div>'+hist; return;}
+  box.innerHTML='<div class="acctrow head-row"><div>은행</div><div>용도</div>'+
+    '<div class="num">잔액</div><div></div></div>'+
+    list.map(a=>`<div class="acctrow" data-aid="${a.id}">
+      <div><b>${esc(a.bank)}</b></div>
+      <div class="ause">${esc(a.use||'')}</div>
+      <div class="num"><input class="binput num" type="number" step="1000" data-abal="${a.id}" value="${a.amount||''}" placeholder="0"></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn sm ghost" data-aedit="${a.id}">수정</button>
+        <button class="btn sm ghost" data-arm="${a.id}">삭제</button></div>
+    </div>`).join('')+
+    `<div class="bigsum"><span>통장 ${list.length}개</span><span>총자산 <b>${won(total)}</b></span></div>`+hist;
+}
+/* ── 저축 목표 ── */
+function goalDone(g){
+  const set=g.catId?new Set(descend(g.catId)):null;
+  return db.txs.filter(t=>{
+    if(g.from&&t.date.slice(0,7)<g.from)return false;
+    if(g.due&&t.date.slice(0,7)>g.due)return false;
+    return set?set.has(t.catId):typeOf(t.catId)==='saving';
+  }).reduce((a,t)=>a+t.amount,0);
+}
+function renderGoal(){
+  const box=$('#goalBox'), list=db.goals||[];
+  if(!list.length){box.innerHTML='<div class="empty"><b>세워 둔 목표가 없습니다</b>'+
+    '‘올해 1,200만원’처럼 기한과 금액을 정해 보세요.</div>'; return;}
+  const n0=new Date(), ymNow=n0.getFullYear()+'-'+pad(n0.getMonth()+1);
+  box.innerHTML=list.map(g=>{
+    const done=goalDone(g), pct=g.target?Math.round(done/g.target*100):0;
+    const left=g.target-done, over=left<=0;
+    let when='';
+    if(g.due){
+      const [gy,gm]=g.due.split('-').map(Number), [ny,nm]=ymNow.split('-').map(Number);
+      const rest=(gy-ny)*12+(gm-nm);
+      when=rest<0?'기한 지남':(rest===0?'이번 달까지':rest+'개월 남음');
+    }
+    const cat=g.catId?byId(g.catId):null;
+    return `<div class="goalrow${over?' done':''}" data-gid="${g.id}">
+      <div class="ghead">
+        <div><b>${esc(g.name)}</b><span>${g.due?esc(g.due.slice(0,4)+'년 '+Number(g.due.slice(5))+'월까지')+' · '+when:'기한 없음'}${cat?' · '+esc(cat.name):' · 저축 전체'}</span></div>
+        <div class="row"><button class="btn sm ghost" data-gedit="${g.id}">수정</button>
+          <button class="btn sm ghost" data-grm="${g.id}">삭제</button></div>
+      </div>
+      <div class="gbar"><i class="${over?'ok':''}" style="width:${Math.min(100,Math.max(0,pct))}%"></i></div>
+      <div class="gfoot"><span>${won(done)} / ${won(g.target)}</span>
+        <span class="${over?'ok':''}">${over?'목표 달성':pct+'% · '+won(left)+' 남음'}</span></div>
+    </div>`;}).join('');
+}
 function renderYear(){
   $('#yPick').value=curYear;
+  renderBig(); renderAcct(); renderGoal();
   const ms=monthsOf(curYear).map(ym=>{const l=txOf(ym);
     return {ym,n:l.length,inc:sumType(l,'income'),exp:sumType(l,'expense'),sav:sumType(l,'saving'),
             bud:roots('expense').reduce((a,c)=>a+budgetOf(c.id,ym),0),
@@ -2706,6 +2882,102 @@ function renderYear(){
 }
 $('#yPrev').onclick=()=>{curYear--;renderYear();};
 $('#yNext').onclick=()=>{curYear++;renderYear();};
+/* ── 큰돈 ── */
+async function bigForm(x){
+  const v=await askText('이름 · 달 · 금액을 쉼표로 적어 주세요.\n예: 자동차세, 6, 350000',
+    {input:x?[x.name,x.m,x.amount].join(', '):'',ok:x?'저장':'추가'});
+  if(!v)return;
+  const a=v.split(',').map(t=>t.trim());
+  const m=Number(a[1]), amt=Number((a[2]||'').replace(/[^\d-]/g,''));
+  if(!a[0]||!(m>=1&&m<=12)||!amt){toast('이름, 1~12 사이의 달, 금액을 모두 적어 주세요.','warn');return;}
+  if(x){x.name=a[0]; x.m=m; x.amount=amt;}
+  else db.bigs.push({id:nid('b'),name:a[0],m,amount:amt,paid:{}});
+  persist(); renderBig(); toast(x?'고쳤습니다.':'추가했습니다.','ok');
+}
+$('#bigAdd').onclick=()=>bigForm(null);
+$('#bigBox').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-bedit]'), rm=e.target.closest('[data-brm]');
+  if(ed)return bigForm((db.bigs||[]).find(x=>x.id===ed.dataset.bedit));
+  if(rm){const x=(db.bigs||[]).find(v=>v.id===rm.dataset.brm); if(!x)return;
+    if(!await ask('‘'+x.name+'’을(를) 지웁니다.',{ok:'지우기',danger:true}))return;
+    db.bigs=db.bigs.filter(v=>v.id!==x.id); persist(); renderBig();}
+});
+$('#bigBox').addEventListener('change',e=>{
+  const c=e.target.closest('[data-bpaid]'); if(!c)return;
+  const x=(db.bigs||[]).find(v=>v.id===c.dataset.bpaid); if(!x)return;
+  x.paid=x.paid||{};
+  if(c.checked)x.paid[curYear]=Date.now(); else delete x.paid[curYear];
+  persist(); renderBig();
+});
+
+/* ── 통장 ── */
+async function acctForm(a){
+  const v=await askText('은행 · 용도를 쉼표로 적어 주세요.\n예: 신한, 생활비',
+    {input:a?[a.bank,a.use].join(', '):'',ok:a?'저장':'추가'});
+  if(!v)return;
+  const t=v.split(',').map(x=>x.trim());
+  if(!t[0]){toast('은행 이름을 적어 주세요.','warn');return;}
+  if(a){a.bank=t[0]; a.use=t[1]||'';}
+  else db.accts.push({id:nid('a'),bank:t[0],use:t[1]||'',amount:0});
+  persist(); renderAcct();
+}
+$('#acctAdd').onclick=()=>acctForm(null);
+$('#acctBox').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-aedit]'), rm=e.target.closest('[data-arm]'), qr=e.target.closest('[data-qrm]');
+  if(ed)return acctForm((db.accts||[]).find(x=>x.id===ed.dataset.aedit));
+  if(rm){const x=(db.accts||[]).find(v=>v.id===rm.dataset.arm); if(!x)return;
+    if(!await ask('‘'+x.bank+'’ 통장을 지웁니다.',{ok:'지우기',danger:true}))return;
+    db.accts=db.accts.filter(v=>v.id!==x.id); persist(); renderAcct();}
+  if(qr){if(!await ask(qr.dataset.qrm.replace('-',' ')+' 기록을 지웁니다.',{ok:'지우기',danger:true}))return;
+    delete db.assetLog[qr.dataset.qrm]; persist(); renderAcct();}
+});
+$('#acctBox').addEventListener('input',e=>{
+  const i=e.target.closest('[data-abal]'); if(!i)return;
+  const a=(db.accts||[]).find(v=>v.id===i.dataset.abal); if(!a)return;
+  a.amount=Number(i.value)||0; persist();
+  const t=(db.accts||[]).reduce((s,x)=>s+(x.amount||0),0);
+  const b=$('#acctBox').querySelector('.bigsum b'); if(b)b.textContent=won(t);
+});
+$('#assetSnap').onclick=async()=>{
+  const list=db.accts||[];
+  if(!list.length){toast('통장을 먼저 추가해 주세요.','warn');return;}
+  const q=qOf(new Date()), total=list.reduce((a,x)=>a+(x.amount||0),0);
+  if((db.assetLog||{})[q]&&!await ask(q.replace('-',' ')+' 기록이 이미 있습니다.\n지금 금액으로 덮어씁니다.',{ok:'덮어쓰기'}))return;
+  db.assetLog=db.assetLog||{}; db.assetLog[q]={total,at:Date.now()};
+  persist(); renderAcct(); toast(q.replace('-',' ')+' 총자산 '+won(total)+'을(를) 기록했습니다.','ok');
+};
+
+/* ── 저축 목표 ── */
+async function goalForm(g){
+  const cats=roots('saving').length?descend(roots('saving')[0].id):[];
+  const names=cats.slice(1).map(id=>byId(id).name);
+  const v=await askText('이름 · 목표 금액 · 기한(YYYY-MM)을 쉼표로 적어 주세요.\n'+
+    '예: 올해 모으기, 12000000, '+curYear+'-12\n\n'+
+    '뒤에 저축 항목 이름을 하나 더 적으면 그 항목만 셉니다.'+
+    (names.length?'\n있는 항목: '+names.join(', '):''),
+    {input:g?[g.name,g.target,g.due||'',g.catId?(byId(g.catId)||{}).name:''].filter(Boolean).join(', '):'',ok:g?'저장':'추가'});
+  if(!v)return;
+  const a=v.split(',').map(t=>t.trim());
+  const target=Number((a[1]||'').replace(/[^\d]/g,''));
+  if(!a[0]||!target){toast('이름과 목표 금액을 적어 주세요.','warn');return;}
+  const due=/^\d{4}-\d{2}$/.test(a[2]||'')?a[2]:'';
+  let catId='';
+  if(a[3]){const c=db.cats.find(x=>x.name.trim()===a[3]&&typeOf(x.id)==='saving');
+    if(!c){toast('‘'+a[3]+'’이라는 저축 항목이 없습니다.','warn');return;} catId=c.id;}
+  const from=(g&&g.from)||curYear+'-01';
+  if(g)Object.assign(g,{name:a[0],target,due,catId,from});
+  else db.goals.push({id:nid('g'),name:a[0],target,due,catId,from});
+  persist(); renderGoal(); toast(g?'고쳤습니다.':'추가했습니다.','ok');
+}
+$('#goalAdd').onclick=()=>goalForm(null);
+$('#goalBox').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-gedit]'), rm=e.target.closest('[data-grm]');
+  if(ed)return goalForm((db.goals||[]).find(x=>x.id===ed.dataset.gedit));
+  if(rm){const x=(db.goals||[]).find(v=>v.id===rm.dataset.grm); if(!x)return;
+    if(!await ask('‘'+x.name+'’ 목표를 지웁니다.',{ok:'지우기',danger:true}))return;
+    db.goals=db.goals.filter(v=>v.id!==x.id); persist(); renderGoal();}
+});
+
 $('#yPick').onchange=e=>{const v=Number(e.target.value); if(v>1990&&v<2200){curYear=v;renderYear();}};
 
 /* ══════════════ 8. 내보내기 · 백업 ══════════════ */
@@ -2782,6 +3054,10 @@ async function writeFile(){
 function normalize(d){d.monthly=d.monthly||{};d.fixed=d.fixed||{};d.txs=d.txs||[];d.methods=d.methods||[];
   d.recurring=d.recurring||[];d.recurLog=d.recurLog||{};d.cardDay=d.cardDay||14;d.tomb=d.tomb||{};d.budgetLog=d.budgetLog||{};d.notes=d.notes||{};d.pending=d.pending||[];d.rules=d.rules||{};d.cardMap=d.cardMap||{};d.smsDone=d.smsDone||{};d.rawin=d.rawin||[];d.rawTomb=d.rawTomb||{};
   d.catOff=d.catOff||{};                           /* 달마다 쓰지 않는 항목 */
+  d.bigs=d.bigs||[];                               /* 해마다 한두 번 나가는 큰돈 */
+  d.accts=d.accts||[];                             /* 통장 잔액 */
+  d.assetLog=d.assetLog||{};                       /* 분기마다 남긴 총자산 */
+  d.goals=d.goals||[];                             /* 저축 목표 */
   d.cats.forEach(c=>{if(c.off)delete c.off;});d.weekly=d.weekly||{};
   if(d.seeded&&(d.txs.length||d.recurring.length))delete d.seeded;
   if(typeof d.setAt!=='number')d.setAt=d.seeded?0:(d.updatedAt||1);
@@ -2997,7 +3273,7 @@ function mergeDoc(local,remote){
   out.rawTomb={}; keep.forEach(k=>out.rawTomb[k]=rt[k]);
   /* 설정: 나중에 고친 쪽을 통째로 사용 */
   if(!remote.seeded&&(remote.setAt||0)>(local.setAt||0)){
-    ['cats','fixed','monthly','methods','recurring','recurLog','cardDay','mode','budgetLog','notes','rules','cardMap','weekly','weekCat','catOff'].forEach(k=>{
+    ['cats','fixed','monthly','methods','recurring','recurLog','cardDay','mode','budgetLog','notes','rules','cardMap','weekly','weekCat','catOff','bigs','accts','assetLog','goals'].forEach(k=>{
       if(remote[k]!==undefined)out[k]=remote[k];});
     out.setAt=remote.setAt; delete out.seeded;
   }
