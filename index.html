@@ -413,6 +413,49 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .gfoot .ok{color:var(--in)}
 .goalrow.done .ghead b{color:var(--in)}
 
+/* ── 위시 리스트 ── */
+.wishrow{display:grid; grid-template-columns:minmax(170px,1fr) 120px 206px minmax(118px,150px);
+  gap:16px; align-items:center; padding:11px 6px; border-bottom:1px solid var(--line-2)}
+.wishrow > div{min-width:0}
+.wishrow.head-row{border-bottom:1px solid var(--line); padding-bottom:9px}
+.wishrow.head-row > div{font-size:11.5px; color:var(--muted); font-weight:700}
+.wishrow.head-row:hover{background:transparent}
+.wishrow:hover{background:var(--surface-2)}
+.wishrow.passed{background:linear-gradient(90deg,var(--in-soft),transparent 60%)}
+.wishrow.bought{opacity:.62}
+.wname b{display:block; font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.wname span{display:flex; align-items:baseline; gap:5px; font-size:11.5px; color:var(--muted);
+  font-weight:600; margin-top:2px; min-width:0}
+.wname span em{font-style:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.wstar{color:var(--warn); letter-spacing:.5px; flex:none; font-size:11px}
+.wishrow.bought .wname b{text-decoration:line-through}
+.wamt{font-weight:800; font-variant-numeric:tabular-nums}
+.seg.mini{padding:2px}
+.seg.mini button{padding:5px 9px; font-size:11.5px}
+.seg.mini button.on.keep{background:#fff; color:var(--in)}
+.seg.mini button.on.buy{background:#fff; color:var(--ink-2)}
+.wishsum{display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px;
+  border-top:1px solid var(--line); margin-top:4px; padding:12px 6px 2px; font-weight:700; font-size:13px}
+.wishsum b.ok{color:var(--in)}
+
+/* ── 월말 정산 ── */
+.rsaved{font-size:11.5px; color:var(--muted); font-weight:700}
+.rmood{margin-bottom:20px}
+.rlbl{font-size:11.5px; font-weight:800; color:var(--ink-2); margin-bottom:8px; display:block}
+.rlbl.good{color:var(--in)} .rlbl.bad{color:var(--out)} .rlbl.next{color:var(--save)}
+.moods{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:430px}
+.moods button{display:flex; flex-direction:column; align-items:center; gap:5px; padding:13px 6px;
+  border:1.5px solid var(--line); background:var(--surface-2); border-radius:var(--r-md); cursor:pointer}
+.moods button .mface{font-size:24px; line-height:1; filter:grayscale(1); opacity:.5}
+.moods button b{font-size:12.5px; font-weight:700; color:var(--muted)}
+.moods button:hover{border-color:var(--line); background:#fff}
+.moods button.on{border-color:var(--save); background:var(--save-soft)}
+.moods button.on .mface{filter:none; opacity:1}
+.moods button.on b{color:var(--ink)}
+.rfields{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
+.rfield{display:block; min-width:0}
+.rfield textarea{width:100%; min-height:76px}
+
 /* ── Misc ─────────────────────────────── */
 .banner{display:flex; gap:10px; align-items:flex-start; padding:12px 15px; border-radius:var(--r-md); font-size:13px; margin-bottom:18px; font-weight:500}
 .banner.warn{background:var(--warn-soft); color:#8A5A16; border:1px solid #F0DDB8}
@@ -697,6 +740,14 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   .lv1 .txt{font-size:13.5px} .lv3 .txt{font-size:12.5px}
   .subtot{width:auto; font-size:12px}
 
+  .rfields{grid-template-columns:1fr; gap:13px}
+  .wishrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 10px; padding:13px 4px}
+  .wishrow.head-row{display:none}
+  .wishrow .wname{grid-column:1/-1}
+  .wishrow .num{text-align:left}
+  .wishrow > .row{justify-content:flex-end !important}
+  .wishrow > .wst{grid-column:1/-1}
+
   /* 큰돈 · 통장: 이름 한 줄 → 나머지 */
   .bigrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 10px; padding:12px 4px}
   .bigrow.head-row{display:none}
@@ -975,6 +1026,27 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
         <div class="card" id="sec-mix">
           <h3>지출 구성</h3><p class="sub">보고 싶은 대분류를 고르면 그 안에서 어디에 많이 나갔는지 보여줍니다.</p>
           <div id="catChart"></div>
+        </div>
+      </div>
+
+      <div class="card" id="sec-review">
+        <div class="card-head"><h3>월말 정산</h3><span class="rsaved" id="rSaved"></span></div>
+        <p class="sub">한 달을 마치며 짧게 남겨 둡니다. 적어 둔 내용은 달마다 따로 저장되고, 쓰는 대로 바로 저장됩니다.</p>
+        <div class="rmood">
+          <div class="rlbl">이번 달 내 소비는?</div>
+          <div class="moods" id="rMood">
+            <button data-mood="good"><span class="mface">😊</span><b>뿌듯해</b></button>
+            <button data-mood="meh"><span class="mface">😅</span><b>아쉬워</b></button>
+            <button data-mood="bad"><span class="mface">🥲</span><b>반성 중</b></button>
+          </div>
+        </div>
+        <div class="rfields">
+          <label class="rfield"><span class="rlbl good">잘한 소비 👍</span>
+            <textarea id="rGood" rows="3" placeholder="예: 장 미리 봐서 배달 두 번 줄임"></textarea></label>
+          <label class="rfield"><span class="rlbl bad">아쉬운 소비</span>
+            <textarea id="rBad" rows="3" placeholder="예: 세일이라고 안 쓸 물건 삼"></textarea></label>
+          <label class="rfield"><span class="rlbl next">다음 달 다짐</span>
+            <textarea id="rNext" rows="3" placeholder="예: 커피는 주 2회까지"></textarea></label>
         </div>
       </div>
 
@@ -1259,6 +1331,14 @@ RegEx 사용    켜기
         <div id="goalBox"></div>
       </div>
 
+      <div class="card" id="sec-wish">
+        <div class="card-head"><h3>위시 리스트</h3>
+          <button class="btn sm" id="wishAdd">사고 싶은 것 추가</button></div>
+        <p class="sub">사고 싶은 게 생기면 바로 사지 말고 여기에 적어 둡니다. 나중에 다시 보고 <b>샀음</b>이나
+        <b>참았음</b>을 고르면 되고, 참은 금액은 아래에 모여 <b>참아서 아낀 돈</b>이 됩니다.</p>
+        <div id="wishBox"></div>
+      </div>
+
       <div class="card"><h3>연간 지출 구성</h3><p class="sub">한 해 동안 어느 항목에 많이 나갔는지 보여줍니다.</p><div id="yCat"></div></div>
     </section>
   </main>
@@ -1318,7 +1398,7 @@ function curLedger(){return meta.ledgers.find(l=>l.id===meta.current)||meta.ledg
 function rawOf(id){try{return canStore?localStorage.getItem(dbKey(id)):(mem[id]||null);}catch(e){return null;}}
 function writeRaw(id,str){if(canStore){try{localStorage.setItem(dbKey(id),str);}catch(e){}}else mem[id]=str;}
 let lastSig='';
-function setSig(d){return JSON.stringify([d.cats,d.fixed,d.monthly,d.methods,d.recurring,d.recurLog,d.cardDay,d.mode,d.budgetLog,d.notes,d.rules,d.cardMap,d.weekly,d.weekCat,d.catOff,d.bigs,d.accts,d.assetLog,d.goals]);}
+function setSig(d){return JSON.stringify([d.cats,d.fixed,d.monthly,d.methods,d.recurring,d.recurLog,d.cardDay,d.mode,d.budgetLog,d.notes,d.rules,d.cardMap,d.weekly,d.weekCat,d.catOff,d.bigs,d.accts,d.assetLog,d.goals,d.wish,d.review]);}
 function persist(){
   const sig=setSig(db);
   if(sig!==lastSig){db.setAt=Date.now(); lastSig=sig; delete db.seeded;}  /* 설정이 바뀐 순간만 기록 */
@@ -1569,6 +1649,51 @@ $$('.navbtn').forEach(b=>b.onclick=()=>{
 });
 
 /* ══════════════ 5. 월별 기록 ══════════════ */
+/* ── 월말 정산 ── */
+function renderReview(){
+  flushReview();                                  /* 달을 옮기기 전에 쓰던 글을 먼저 저장 */
+  const r=(db.review||{})[curYM]||{};
+  $$('#rMood button').forEach(b=>b.classList.toggle('on',r.mood===b.dataset.mood));
+  $('#rGood').value=r.good||''; $('#rBad').value=r.bad||''; $('#rNext').value=r.next||'';
+  reviewStamp(r.at);
+}
+function reviewStamp(at){
+  $('#rSaved').textContent=at?new Date(at).toLocaleDateString('ko-KR',
+    {year:'numeric',month:'long',day:'numeric'})+' 저장됨':'';
+}
+function saveReview(ym,patch){
+  db.review=db.review||{};
+  const r=Object.assign({mood:'',good:'',bad:'',next:''},db.review[ym]||{},patch);
+  if(!r.mood&&!r.good&&!r.bad&&!r.next){delete db.review[ym]; if(ym===curYM)reviewStamp(0);}
+  else{r.at=Date.now(); db.review[ym]=r; if(ym===curYM)reviewStamp(r.at);}
+  persist();
+}
+/* 세 칸을 한꺼번에 담아 저장한다 — 칸을 옮겨 가며 쳐도 먼저 친 글이 사라지지 않게 */
+const cut=v=>String(v).trim().slice(0,600);
+const reviewText=()=>({good:cut($('#rGood').value),bad:cut($('#rBad').value),next:cut($('#rNext').value)});
+let rvTimer=null, rvYM='';
+function flushReview(){
+  if(!rvTimer)return;
+  clearTimeout(rvTimer); rvTimer=null;
+  if(rvYM)saveReview(rvYM,reviewText());
+}
+$('#rMood').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mood]'); if(!b)return;
+  flushReview();
+  const cur=((db.review||{})[curYM]||{}).mood;
+  const next=cur===b.dataset.mood?'':b.dataset.mood;   /* 한 번 더 누르면 해제 */
+  saveReview(curYM,Object.assign({mood:next},reviewText()));
+  $$('#rMood button').forEach(x=>x.classList.toggle('on',!!next&&x.dataset.mood===next));
+});
+['#rGood','#rBad','#rNext'].forEach(sel=>{
+  $(sel).addEventListener('input',()=>{
+    clearTimeout(rvTimer); rvYM=curYM;
+    rvTimer=setTimeout(()=>{rvTimer=null; saveReview(rvYM,reviewText());},500);
+  });
+  $(sel).addEventListener('blur',flushReview);
+});
+window.addEventListener('beforeunload',flushReview);
+
 function renderMonth(){
   $('#mPick').value=curYM;
   const [y,m]=curYM.split('-');
@@ -1597,6 +1722,7 @@ function renderMonth(){
   renderMethods(list);
   renderCatChart(list,pv);
   renderTx(list);
+  renderReview();
   $('#budgetModeHint').textContent=db.mode==='fixed'?'매월 동일 예산 · 금액은 [카테고리 · 예산]에서 수정'
     :'이 달에 쓰는 항목 · 항목은 [카테고리 · 예산]에서 달마다 더하고 뺍니다';
 }
@@ -2868,9 +2994,71 @@ function renderGoal(){
         <span class="${over?'ok':''}">${over?'목표 달성':pct+'% · '+won(left)+' 남음'}</span></div>
     </div>`;}).join('');
 }
+/* ── 위시 리스트 ── */
+const WSTATE={want:'고민 중',bought:'샀음',passed:'참았음'};
+const stars=n=>'★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(0,5-n);
+function renderWish(){
+  const box=$('#wishBox'), all=db.wish||[];
+  const saved=all.filter(w=>w.state==='passed').reduce((a,w)=>a+(w.price||0),0);
+  const want=all.filter(w=>w.state==='want');
+  const wantSum=want.reduce((a,w)=>a+(w.price||0),0);
+  const foot='<div class="wishsum"><span>고민 중 '+want.length+'개 · '+won(wantSum)+'</span>'+
+    '<span>지금까지 참아서 아낀 돈 <b class="ok">'+won(saved)+'</b></span></div>';
+  if(!all.length){box.innerHTML='<div class="empty"><b>적어 둔 것이 없습니다</b>'+
+    '사고 싶은 게 생기면 바로 사지 말고 여기에 먼저 적어 보세요.</div>'; return;}
+  const ord={want:0,passed:1,bought:2};
+  const list=all.slice().sort((a,b)=>(ord[a.state]-ord[b.state])||((b.star||0)-(a.star||0))||((b.at||0)-(a.at||0)));
+  box.innerHTML='<div class="wishrow head-row"><div>사고 싶은 것</div><div class="num">가격</div>'+
+    '<div>어떻게 했나요</div><div></div></div>'+
+    list.map(w=>{
+      const seg=['want','passed','bought'].map(st=>
+        '<button data-wst="'+w.id+'|'+st+'"'+(w.state===st?' class="on '+(st==='passed'?'keep':'buy')+'"':'')+'>'+
+        WSTATE[st]+'</button>').join('');
+      const meta=(w.star?'<span class="wstar">'+stars(w.star)+'</span>':'')+
+        (w.memo?'<em>'+esc(w.memo)+'</em>':'');
+      return '<div class="wishrow '+w.state+'" data-wid="'+w.id+'">'+
+        '<div class="wname"><b>'+esc(w.name)+'</b>'+(meta?'<span>'+meta+'</span>':'')+'</div>'+
+        '<div class="num wamt">'+won(w.price||0)+'</div>'+
+        '<div class="wst"><div class="seg mini">'+seg+'</div></div>'+
+        '<div class="row" style="justify-content:flex-end">'+
+          '<button class="btn sm ghost" data-wedit="'+w.id+'">수정</button>'+
+          '<button class="btn sm ghost" data-wrm="'+w.id+'">삭제</button></div></div>';
+    }).join('')+foot;
+}
+async function wishForm(w){
+  const st=[{v:5,t:'★★★★★ 꼭 갖고 싶다'},{v:4,t:'★★★★☆'},{v:3,t:'★★★☆☆ 보통'},
+            {v:2,t:'★★☆☆☆'},{v:1,t:'★☆☆☆☆ 그냥 눈에 띄었다'}];
+  const v=await askForm(w?'위시 리스트 고치기':'사고 싶은 것 추가',[
+    {key:'name',label:'사고 싶은 것',req:true,value:w?w.name:'',ph:'무선 이어폰'},
+    {key:'price',label:'가격 (원)',type:'number',req:true,step:1000,value:w?w.price:'',ph:'150000',half:true},
+    {key:'star',label:'얼마나 갖고 싶나요',type:'select',options:st,value:w?(w.star||3):3,half:true},
+    {key:'memo',label:'메모',value:w?(w.memo||''):'',ph:'다음 세일 때 다시 보기'}
+  ],{ok:w?'저장':'추가',sub:'적어 두고 며칠 지나서 다시 보면, 사야 할지 아닐지가 훨씬 또렷해집니다.',
+     check:v=>!v.name?'이름을 적어 주세요.':(!Number(v.price)?'가격을 적어 주세요.':null)});
+  if(!v)return;
+  if(w)Object.assign(w,{name:v.name,price:Number(v.price),star:Number(v.star),memo:v.memo});
+  else db.wish.push({id:nid('w'),name:v.name,price:Number(v.price),star:Number(v.star),
+    memo:v.memo,state:'want',at:Date.now()});
+  persist(); renderWish(); toast(w?'고쳤습니다.':'적어 두었습니다.','ok');
+}
+$('#wishAdd').onclick=()=>wishForm(null);
+$('#wishBox').addEventListener('click',async e=>{
+  const st=e.target.closest('[data-wst]'), ed=e.target.closest('[data-wedit]'), rm=e.target.closest('[data-wrm]');
+  if(st){const [id,next]=st.dataset.wst.split('|');
+    const w=(db.wish||[]).find(x=>x.id===id); if(!w)return;
+    w.state=next; w.doneAt=next==='want'?0:Date.now();
+    persist(); renderWish();
+    if(next==='passed')toast(won(w.price||0)+'을(를) 아꼈습니다.','ok');
+    return;}
+  if(ed)return wishForm((db.wish||[]).find(x=>x.id===ed.dataset.wedit));
+  if(rm){const w=(db.wish||[]).find(x=>x.id===rm.dataset.wrm); if(!w)return;
+    if(!await ask('‘'+w.name+'’을(를) 목록에서 지웁니다.',{ok:'지우기',danger:true}))return;
+    db.wish=db.wish.filter(x=>x.id!==w.id); persist(); renderWish();}
+});
+
 function renderYear(){
   $('#yPick').value=curYear;
-  renderBig(); renderAcct(); renderGoal();
+  renderBig(); renderAcct(); renderGoal(); renderWish();
   const ms=monthsOf(curYear).map(ym=>{const l=txOf(ym);
     return {ym,n:l.length,inc:sumType(l,'income'),exp:sumType(l,'expense'),sav:sumType(l,'saving'),
             bud:roots('expense').reduce((a,c)=>a+budgetOf(c.id,ym),0),
@@ -3131,6 +3319,7 @@ async function writeFile(){
 function normalize(d){d.monthly=d.monthly||{};d.fixed=d.fixed||{};d.txs=d.txs||[];d.methods=d.methods||[];
   d.recurring=d.recurring||[];d.recurLog=d.recurLog||{};d.cardDay=d.cardDay||14;d.tomb=d.tomb||{};d.budgetLog=d.budgetLog||{};d.notes=d.notes||{};d.pending=d.pending||[];d.rules=d.rules||{};d.cardMap=d.cardMap||{};d.smsDone=d.smsDone||{};d.rawin=d.rawin||[];d.rawTomb=d.rawTomb||{};
   d.catOff=d.catOff||{};                           /* 달마다 쓰지 않는 항목 */
+  d.wish=d.wish||[]; d.review=d.review||{};
   d.bigs=d.bigs||[];                               /* 해마다 한두 번 나가는 큰돈 */
   d.accts=d.accts||[];                             /* 통장 잔액 */
   d.assetLog=d.assetLog||{};                       /* 분기마다 남긴 총자산 */
@@ -3350,7 +3539,7 @@ function mergeDoc(local,remote){
   out.rawTomb={}; keep.forEach(k=>out.rawTomb[k]=rt[k]);
   /* 설정: 나중에 고친 쪽을 통째로 사용 */
   if(!remote.seeded&&(remote.setAt||0)>(local.setAt||0)){
-    ['cats','fixed','monthly','methods','recurring','recurLog','cardDay','mode','budgetLog','notes','rules','cardMap','weekly','weekCat','catOff','bigs','accts','assetLog','goals'].forEach(k=>{
+    ['cats','fixed','monthly','methods','recurring','recurLog','cardDay','mode','budgetLog','notes','rules','cardMap','weekly','weekCat','catOff','bigs','accts','assetLog','goals','wish','review'].forEach(k=>{
       if(remote[k]!==undefined)out[k]=remote[k];});
     out.setAt=remote.setAt; delete out.seeded;
   }
