@@ -894,6 +894,12 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
       <button data-go="sec-tx">거래 내역</button>
     </div>
       <button class="navbtn" data-page="setup"><span class="dot"></span>카테고리 · 예산</button>
+      <button class="navbtn" data-page="plan"><span class="dot"></span>연간 계획</button>
+    <div class="subnav" id="subnavPlan">
+      <button data-go="sec-big">올해 나갈 큰돈</button>
+      <button data-go="sec-goal">저축 목표</button>
+      <button data-go="sec-wish">위시 리스트</button>
+    </div>
       <button class="navbtn" data-page="year"><span class="dot"></span>연간 보고서</button>
     </div>
     <div class="side-foot"><div class="sidestat" id="sideStat">불러오는 중…</div></div>
@@ -1287,6 +1293,41 @@ RegEx 사용    켜기
       </div>
     </section>
 
+    <!-- ========== 연간 계획 ========== -->
+    <section id="page-plan" class="hide">
+      <div class="head">
+        <div><h2>연간 계획</h2><p>올해 나갈 큰돈과 모을 돈, 사고 싶은 것을 한곳에 모아 둡니다.</p></div>
+        <div class="row">
+          <div class="monthnav">
+            <button id="pPrev">‹</button><input type="number" id="pPick" style="width:92px; border:0; background:transparent; font-weight:700; text-align:center"><button id="pNext">›</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="sec-big">
+        <div class="card-head"><h3>올해 나갈 큰돈</h3>
+          <button class="btn sm" id="bigAdd">항목 추가</button></div>
+        <p class="sub">자동차세 · 재산세 · 명절 · 경조사처럼 해마다 한두 번 나가는 돈을 미리 적어 둡니다.
+        낸 달에 체크하면 남은 금액이 줄어듭니다.</p>
+        <div id="bigBox"></div>
+      </div>
+
+      <div class="card" id="sec-goal">
+        <div class="card-head"><h3>저축 목표</h3>
+          <button class="btn sm" id="goalAdd">목표 추가</button></div>
+        <p class="sub">기한까지 얼마를 모을지 정하면, 저축 기록이 쌓이는 만큼 저절로 채워집니다.</p>
+        <div id="goalBox"></div>
+      </div>
+
+      <div class="card" id="sec-wish">
+        <div class="card-head"><h3>위시 리스트</h3>
+          <button class="btn sm" id="wishAdd">사고 싶은 것 추가</button></div>
+        <p class="sub">사고 싶은 게 생기면 바로 사지 말고 여기에 적어 둡니다. 나중에 다시 보고 <b>샀음</b>이나
+        <b>참았음</b>을 고르면 되고, 참은 금액은 아래에 모여 <b>참아서 아낀 돈</b>이 됩니다.</p>
+        <div id="wishBox"></div>
+      </div>
+    </section>
+
     <!-- ========== 연간 보고서 ========== -->
     <section id="page-year" class="hide">
       <div class="head">
@@ -1306,14 +1347,6 @@ RegEx 사용    켜기
         <div id="yChart"><div class="ytip hide" id="yTip"></div></div>
       </div>
       <div class="card"><h3>월별 상세</h3><p class="sub">그 달에 저장된 예산과 실제 지출을 나란히 비교합니다.</p><div id="yTable"></div></div>
-      <div class="card" id="sec-big">
-        <div class="card-head"><h3>올해 나갈 큰돈</h3>
-          <button class="btn sm" id="bigAdd">항목 추가</button></div>
-        <p class="sub">자동차세 · 재산세 · 명절 · 경조사처럼 해마다 한두 번 나가는 돈을 미리 적어 둡니다.
-        낸 달에 체크하면 남은 금액이 줄어듭니다.</p>
-        <div id="bigBox"></div>
-      </div>
-
       <div class="card" id="sec-asset">
         <div class="card-head"><h3>자산 현황</h3>
           <div class="row"><button class="btn sm" id="acctAdd">통장 추가</button>
@@ -1322,21 +1355,6 @@ RegEx 사용    켜기
         고정비 · 변동비처럼 매달 채워서 다 쓰는 쪼갠 통장은 넣지 않아야, 기록한 날이 월초냐 월말이냐에 따라
         총자산이 출렁이지 않습니다. 분기마다 한 번 기록해 두면 자산이 어떻게 늘었는지 보입니다.</p>
         <div id="acctBox"></div>
-      </div>
-
-      <div class="card" id="sec-goal">
-        <div class="card-head"><h3>저축 목표</h3>
-          <button class="btn sm" id="goalAdd">목표 추가</button></div>
-        <p class="sub">기한까지 얼마를 모을지 정하면, 저축 기록이 쌓이는 만큼 저절로 채워집니다.</p>
-        <div id="goalBox"></div>
-      </div>
-
-      <div class="card" id="sec-wish">
-        <div class="card-head"><h3>위시 리스트</h3>
-          <button class="btn sm" id="wishAdd">사고 싶은 것 추가</button></div>
-        <p class="sub">사고 싶은 게 생기면 바로 사지 말고 여기에 적어 둡니다. 나중에 다시 보고 <b>샀음</b>이나
-        <b>참았음</b>을 고르면 되고, 참은 금액은 아래에 모여 <b>참아서 아낀 돈</b>이 됩니다.</p>
-        <div id="wishBox"></div>
       </div>
 
       <div class="card"><h3>연간 지출 구성</h3><p class="sub">한 해 동안 어느 항목에 많이 나갔는지 보여줍니다.</p><div id="yCat"></div></div>
@@ -1643,9 +1661,10 @@ const open=new Set(roots().map(c=>c.id));
 /* ══════════════ 4. 네비게이션 ══════════════ */
 $$('.navbtn').forEach(b=>b.onclick=()=>{
   $$('.navbtn').forEach(x=>x.classList.toggle('on',x===b));
-  ['month','setup','year'].forEach(p=>$('#page-'+p).classList.toggle('hide',p!==b.dataset.page));
+  ['month','setup','plan','year'].forEach(p=>$('#page-'+p).classList.toggle('hide',p!==b.dataset.page));
   const pg=b.dataset.page;
-  if(pg==='setup')renderSetup(); else if(pg==='year')renderYear(); else renderMonth();
+  if(pg==='setup')renderSetup(); else if(pg==='year')renderYear();
+  else if(pg==='plan')renderPlan(); else renderMonth();
 });
 
 /* ══════════════ 5. 월별 기록 ══════════════ */
@@ -1725,6 +1744,9 @@ function renderMonth(){
   renderReview();
   $('#budgetModeHint').textContent=db.mode==='fixed'?'매월 동일 예산 · 금액은 [카테고리 · 예산]에서 수정'
     :'이 달에 쓰는 항목 · 항목은 [카테고리 · 예산]에서 달마다 더하고 뺍니다';
+  /* 동기화·가계부 전환처럼 데이터가 통째로 바뀌는 길목은 모두 여기를 지난다 */
+  if(!$('#page-plan').classList.contains('hide'))renderPlan();
+  if(!$('#page-year').classList.contains('hide'))renderYear();
 }
 
 /* ── 지출 달력 ── */
@@ -3056,9 +3078,19 @@ $('#wishBox').addEventListener('click',async e=>{
     db.wish=db.wish.filter(x=>x.id!==w.id); persist(); renderWish();}
 });
 
+function renderPlan(){
+  $('#pPick').value=curYear;
+  renderBig(); renderGoal(); renderWish();
+}
+const planYear=d=>{curYear=Math.min(2100,Math.max(2000,curYear+d)); renderPlan();};
+$('#pPrev').onclick=()=>planYear(-1);
+$('#pNext').onclick=()=>planYear(1);
+$('#pPick').onchange=e=>{const v=Number(e.target.value);
+  if(v>=2000&&v<=2100){curYear=v; renderPlan();} else e.target.value=curYear;};
+
 function renderYear(){
   $('#yPick').value=curYear;
-  renderBig(); renderAcct(); renderGoal(); renderWish();
+  renderAcct();
   const ms=monthsOf(curYear).map(ym=>{const l=txOf(ym);
     return {ym,n:l.length,inc:sumType(l,'income'),exp:sumType(l,'expense'),sav:sumType(l,'saving'),
             bud:roots('expense').reduce((a,c)=>a+budgetOf(c.id,ym),0),
@@ -4095,9 +4127,9 @@ $('#smsList').addEventListener('click',async e=>{
   }
 });
 
-/* ══════════════ 9-1-1. 월별 기록 목차 ══════════════ */
-(function(){
-  const nav=$('#subnav'), btns=$$('#subnav button');
+/* ══════════════ 9-1-1. 사이드바 목차 ══════════════ */
+function sideToc(navSel,pageSel){
+  const nav=$(navSel), btns=$$(navSel+' button');
   /* 모바일에서는 상단바가 화면을 가리므로 그만큼 띄운다 */
   const off=()=>{const sd=$('.side'); return (window.innerWidth<=720&&sd)?sd.getBoundingClientRect().height+10:14;};
   nav.addEventListener('click',e=>{
@@ -4108,7 +4140,7 @@ $('#smsList').addEventListener('click',async e=>{
   });
   /* 지금 보고 있는 섹션을 표시 */
   function sync(){
-    if($('#page-month').classList.contains('hide')){nav.classList.add('hide');return;}
+    if($(pageSel).classList.contains('hide')){nav.classList.add('hide');return;}
     nav.classList.remove('hide');
     const line=off()+40; let cur=btns[0];
     btns.forEach(b=>{const el=document.getElementById(b.dataset.go);
@@ -4121,7 +4153,9 @@ $('#smsList').addEventListener('click',async e=>{
   window.addEventListener('resize',sync);
   document.addEventListener('click',e=>{if(e.target.closest('.navbtn'))setTimeout(sync,60);});
   sync();
-})();
+}
+sideToc('#subnav','#page-month');
+sideToc('#subnavPlan','#page-plan');
 
 /* ══════════════ 9-2. 화면 맨 위·맨 아래 이동 ══════════════ */
 (function(){
