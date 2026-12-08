@@ -411,6 +411,8 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .gfoot{display:flex; justify-content:space-between; align-items:baseline; gap:10px;
   font-size:12.5px; font-weight:700; color:var(--ink-2); margin-top:6px}
 .gfoot .ok{color:var(--in)}
+.gfoot > span:first-child{display:flex; align-items:center; gap:8px; min-width:0}
+.gfoot .gdone{width:136px; flex:none; text-align:right}
 .goalrow.done .ghead b{color:var(--in)}
 
 /* ── 위시 리스트 ── */
@@ -511,6 +513,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .ffield > span{display:block; font-size:11.5px; font-weight:800; color:var(--ink-2); margin-bottom:5px}
 .ffield > span i{color:var(--out); font-style:normal; margin-left:3px}
 .ffield input,.ffield select{width:100%}
+.ffield.hide,.frow.hide{display:none}
 .ffield em{display:block; font-size:11px; color:var(--muted); font-weight:600; font-style:normal; margin-top:4px}
 .frow{display:grid; grid-template-columns:1fr 1fr; gap:13px}
 .ferr{margin-top:12px; font-size:12.5px; font-weight:700; color:#A4423E;
@@ -658,6 +661,9 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .ytip dd small{display:block; font-size:10.5px; color:var(--muted); font-weight:700}
 .ytip .ynone{color:var(--muted); font-weight:700}
 @media (max-width:560px){
+  .gfoot{flex-direction:column; align-items:flex-start; gap:5px}
+  .gfoot > span:first-child{width:100%}
+  .gfoot .gdone{flex:1 1 auto; min-width:0}
   .ytip{min-width:0; padding:9px 11px; font-size:12px}
   .ytip dl{gap:1px 10px}
   .ytip dd small{display:inline; margin-left:7px}
@@ -1455,15 +1461,22 @@ function askForm(title,fields,o){
   o=o||{}; fFields=fields; fOpt=o;
   const ctl=(f,i)=>{
     const id='ff'+i, v=f.value==null?'':String(f.value);
-    if(f.type==='select')
-      return '<select id="'+id+'">'+f.options.map(op=>
-        '<option value="'+esc(op.v)+'"'+(String(op.v)===v?' selected':'')+'>'+esc(op.t)+'</option>').join('')+'</select>';
+    if(f.type==='select'){
+      let out='', g=null;
+      f.options.forEach(op=>{
+        const grp=op.group||null;
+        if(grp!==g){if(g)out+='</optgroup>'; if(grp)out+='<optgroup label="'+esc(grp)+'">'; g=grp;}
+        out+='<option value="'+esc(op.v)+'"'+(String(op.v)===v?' selected':'')+'>'+esc(op.t)+'</option>';
+      });
+      if(g)out+='</optgroup>';
+      return '<select id="'+id+'">'+out+'</select>';
+    }
     return '<input id="'+id+'" type="'+(f.type||'text')+'" value="'+esc(v)+'"'+
       ' placeholder="'+esc(f.ph||'')+'"'+(f.min!=null?' min="'+f.min+'"':'')+
       (f.max!=null?' max="'+f.max+'"':'')+(f.step?' step="'+f.step+'"':'')+
       (f.type==='number'?' inputmode="numeric"':'')+'>';
   };
-  const cell=(f,i)=>'<label class="ffield"><span>'+esc(f.label)+(f.req?'<i>*</i>':'')+'</span>'+
+  const cell=(f,i)=>'<label class="ffield" data-fi="'+i+'"><span>'+esc(f.label)+(f.req?'<i>*</i>':'')+'</span>'+
     ctl(f,i)+(f.hint?'<em>'+esc(f.hint)+'</em>':'')+'</label>';
   let html='', i=0;
   while(i<fields.length){
@@ -1475,13 +1488,29 @@ function askForm(title,fields,o){
   $('#fTitle').textContent=title;
   $('#fSub').textContent=o.sub||''; $('#fSub').classList.toggle('hide',!o.sub);
   $('#fErr').classList.add('hide');
+  formShow();
   $('#fYes').textContent=o.ok||'추가';
   $('#form').classList.remove('hide');
   setTimeout(()=>{const e=$('#ff0'); if(e)e.focus();},30);
   return new Promise(res=>{fRes=res;});
 }
 function formVals(){const o={}; (fFields||[]).forEach((f,i)=>{
-  const el=$('#ff'+i); o[f.key]=el?String(el.value).trim():'';}); return o;}
+  const el=$('#ff'+i), on=!el||!el.closest('.ffield')||!el.closest('.ffield').classList.contains('hide');
+  o[f.key]=(el&&on)?String(el.value).trim():'';}); return o;}
+/* when(vals) 를 가진 칸은 다른 칸의 값에 따라 보였다 숨었다 한다 */
+function formShow(){
+  if(!fFields)return;
+  const raw={}; fFields.forEach((f,i)=>{const el=$('#ff'+i); raw[f.key]=el?String(el.value).trim():'';});
+  fFields.forEach((f,i)=>{
+    if(!f.when)return;
+    const w=$('#fBody [data-fi="'+i+'"]'); if(!w)return;
+    const on=!!f.when(raw);
+    w.classList.toggle('hide',!on);
+    const row=w.parentElement;
+    if(row&&row.classList.contains('frow'))
+      row.classList.toggle('hide',!Array.from(row.children).some(c=>!c.classList.contains('hide')));
+  });
+}
 function closeForm(v){$('#form').classList.add('hide'); const r=fRes; fRes=null; if(r)r(v);}
 function formErr(msg){const e=$('#fErr'); e.textContent=msg; e.classList.remove('hide');}
 /* 어떤 항목에서 돈이 나갔는지 한눈에 보는 내역 창 */
@@ -1539,6 +1568,8 @@ document.getElementById('fYes').onclick=()=>{
   closeForm(v);};
 document.getElementById('fNo').onclick=()=>closeForm(false);
 document.getElementById('form').onclick=e=>{if(e.target.id==='form')closeForm(false);};
+document.getElementById('fBody').addEventListener('change',formShow);
+document.getElementById('fBody').addEventListener('input',formShow);
 document.getElementById('fBody').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.tagName!=='SELECT'){e.preventDefault(); document.getElementById('fYes').click();}});
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeModal(false);};
@@ -2986,6 +3017,7 @@ function renderAcct(){
 }
 /* ── 저축 목표 ── */
 function goalDone(g){
+  if(g.manual)return Number(g.done)||0;
   const set=g.catId?new Set(descend(g.catId)):null;
   return db.txs.filter(t=>{
     if(g.from&&t.date.slice(0,7)<g.from)return false;
@@ -3008,14 +3040,17 @@ function renderGoal(){
       when=rest<0?'기한 지남':(rest===0?'이번 달까지':rest+'개월 남음');
     }
     const cat=g.catId?byId(g.catId):null;
+    const scope=cat?esc(cat.name):(g.manual?esc(g.label||'직접 적는 금액'):'저축 전체');
     return `<div class="goalrow${over?' done':''}" data-gid="${g.id}">
       <div class="ghead">
-        <div><b>${esc(g.name)}</b><span>${g.due?esc(g.due.slice(0,4)+'년 '+Number(g.due.slice(5))+'월까지')+' · '+when:'기한 없음'}${cat?' · '+esc(cat.name):' · 저축 전체'}</span></div>
+        <div><b>${esc(g.name)}</b><span>${g.due?esc(g.due.slice(0,4)+'년 '+Number(g.due.slice(5))+'월까지')+' · '+when:'기한 없음'} · ${scope}</span></div>
         <div class="row"><button class="btn sm ghost" data-gedit="${g.id}">수정</button>
           <button class="btn sm ghost" data-grm="${g.id}">삭제</button></div>
       </div>
       <div class="gbar"><i class="${over?'ok':''}" style="width:${Math.min(100,Math.max(0,pct))}%"></i></div>
-      <div class="gfoot"><span>${won(done)} / ${won(g.target)}</span>
+      <div class="gfoot"><span>${g.manual?
+        '<input class="binput gdone" type="number" step="10000" data-gdone="'+g.id+'" value="'+(g.done||'')+'" placeholder="0"> / '+won(g.target)
+        :won(done)+' / '+won(g.target)}</span>
         <span class="${over?'ok':''}">${over?'목표 달성':pct+'% · '+won(left)+' 남음'}</span></div>
     </div>`;}).join('');
 }
@@ -3248,27 +3283,83 @@ $('#assetSnap').onclick=async()=>{
 };
 
 /* ── 저축 목표 ── */
+/* 저축 카테고리를 상위 항목별로 묶어 보여준다 */
+function savingOpts(){
+  const out=[], rs=roots('saving');
+  rs.forEach(r=>{
+    if(rs.length>1)out.push({v:r.id,t:r.name+' 전체'});
+    kids(r.id).forEach(mi=>{
+      const sub=kids(mi.id);
+      if(!sub.length){out.push({v:mi.id,t:mi.name,group:rs.length>1?r.name:null}); return;}
+      out.push({v:mi.id,t:mi.name+' 전체',group:mi.name});
+      sub.forEach(c=>descend(c.id).forEach(id=>{
+        const x=byId(id); if(x)out.push({v:id,t:(id===c.id?'':'· ')+x.name,group:mi.name});}));
+    });
+  });
+  return out;
+}
+const parentOpts=()=>{const out=[];
+  roots('saving').forEach(r=>{out.push({v:r.id,t:r.name+' 바로 아래'});
+    kids(r.id).forEach(mi=>out.push({v:mi.id,t:mi.name+' 아래',group:r.name}));});
+  return out;};
 async function goalForm(g){
-  const opts=[{v:'',t:'저축 전체'}];
-  roots('saving').forEach(r=>descend(r.id).forEach(id=>{
-    if(id===r.id&&roots('saving').length===1)return;
-    const c=byId(id); if(c)opts.push({v:id,t:c.name});}));
+  const opts=[{v:'',t:'저축 전체'}].concat(savingOpts(),[{v:'__new',t:'목록에 없음 — 직접 입력'}]);
+  const pars=parentOpts();
+  const isNew=v=>v.catId==='__new';
   const v=await askForm(g?'목표 고치기':'저축 목표 추가',[
     {key:'name',label:'목표 이름',req:true,value:g?g.name:'',ph:'올해 1,200만원 모으기'},
     {key:'target',label:'목표 금액 (원)',type:'number',req:true,step:10000,value:g?g.target:'',ph:'12000000',half:true},
     {key:'due',label:'기한',type:'month',value:g?(g.due||''):curYear+'-12',half:true},
-    {key:'catId',label:'세는 항목',type:'select',options:opts,value:g?(g.catId||''):'',
-     hint:'‘저축 전체’면 저축으로 기록한 돈을 모두 셉니다.'}
+    {key:'catId',label:'세는 항목',type:'select',options:opts,
+     value:g?(g.manual?'__new':(g.catId||'')):'',
+     hint:'‘저축 전체’면 저축으로 기록한 돈을 모두 셉니다.'},
+    {key:'newName',label:'직접 입력할 이름',when:isNew,value:g&&g.manual?(g.label||''):'',ph:'유럽 여행 자금'},
+    {key:'newMode',label:'어떻게 셀까요',type:'select',when:isNew,
+     value:g&&g.manual?'manual':'cat',
+     options:[{v:'cat',t:'저축 항목을 새로 만들어 자동으로 세기'},
+              {v:'manual',t:'모은 금액을 내가 직접 적기'}]},
+    {key:'newParent',label:'어느 항목 아래에 만들까요',type:'select',when:v=>isNew(v)&&v.newMode==='cat',
+     options:pars,value:pars.length?pars[0].v:''}
   ],{ok:g?'저장':'추가',sub:'저축으로 기록한 돈이 쌓이는 만큼 진행률이 저절로 찹니다.',
-     check:v=>!v.name?'목표 이름을 적어 주세요.':(!Number(v.target)?'목표 금액을 적어 주세요.':null)});
+     check:v=>{
+       if(!v.name)return '목표 이름을 적어 주세요.';
+       if(!Number(v.target))return '목표 금액을 적어 주세요.';
+       if(isNew(v)){
+         if(!v.newName)return '직접 입력할 이름을 적어 주세요.';
+         if(v.newMode==='cat'&&!v.newParent)return '저축 대분류를 먼저 만들어 주세요.';
+       }
+       return null;}});
   if(!v)return;
   const target=Number(v.target), due=/^\d{4}-\d{2}$/.test(v.due)?v.due:'';
   const from=(g&&g.from)||curYear+'-01';
-  if(g)Object.assign(g,{name:v.name,target,due,catId:v.catId,from});
-  else db.goals.push({id:nid('g'),name:v.name,target,due,catId:v.catId,from});
-  persist(); renderGoal(); toast(g?'고쳤습니다.':'추가했습니다.','ok');
+  let catId=v.catId, manual=false, label='', made='';
+  if(catId==='__new'){
+    if(v.newMode==='manual'){catId=''; manual=true; label=v.newName;}
+    else{
+      const same=kids(v.newParent).find(c=>c.name.trim()===v.newName.trim());
+      if(same){catId=same.id; if(same.from&&from<same.from)same.from=from;}
+      else{catId=nid('c'); db.cats.push({id:catId,name:v.newName,parentId:v.newParent,type:null,from});
+        made=v.newName; open.add(v.newParent);}
+    }
+  }
+  const base={name:v.name,target,due,catId,from,manual,label,done:manual?((g&&g.done)||0):0};
+  if(g)Object.assign(g,base); else db.goals.push(Object.assign({id:nid('g')},base));
+  persist(); renderGoal(); refreshSelects();
+  if(made)toast('저축 항목 ‘'+made+'’을(를) 만들었습니다. 여기에 기록하면 목표가 찹니다.','ok');
+  else toast(g?'고쳤습니다.':'추가했습니다.','ok');
 }
 $('#goalAdd').onclick=()=>goalForm(null);
+$('#goalBox').addEventListener('input',e=>{
+  const i=e.target.closest('[data-gdone]'); if(!i)return;
+  const g=(db.goals||[]).find(x=>x.id===i.dataset.gdone); if(!g)return;
+  g.done=Number(i.value)||0; persist();
+  const row=i.closest('.goalrow'), pct=g.target?Math.round(g.done/g.target*100):0, left=g.target-g.done;
+  const bar=row.querySelector('.gbar i'), tail=row.querySelector('.gfoot span:last-child');
+  bar.style.width=Math.min(100,Math.max(0,pct))+'%';
+  bar.classList.toggle('ok',left<=0); row.classList.toggle('done',left<=0);
+  tail.className=left<=0?'ok':'';
+  tail.textContent=left<=0?'목표 달성':pct+'% · '+won(left)+' 남음';
+});
 $('#goalBox').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-gedit]'), rm=e.target.closest('[data-grm]');
   if(ed)return goalForm((db.goals||[]).find(x=>x.id===ed.dataset.gedit));
