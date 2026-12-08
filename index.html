@@ -3026,7 +3026,10 @@ function goalDone(g){
   }).reduce((a,t)=>a+t.amount,0);
 }
 function renderGoal(){
-  const box=$('#goalBox'), list=db.goals||[];
+  const box=$('#goalBox'), all=db.goals||[];
+  /* 기한이 빠른 것부터, 기한 없는 것은 맨 뒤로 */
+  const list=all.slice().sort((a,b)=>
+    (a.due?0:1)-(b.due?0:1) || (a.due||'').localeCompare(b.due||'') || (a.name||'').localeCompare(b.name||'','ko'));
   if(!list.length){box.innerHTML='<div class="empty"><b>세워 둔 목표가 없습니다</b>'+
     '‘올해 1,200만원’처럼 기한과 금액을 정해 보세요.</div>'; return;}
   const n0=new Date(), ymNow=n0.getFullYear()+'-'+pad(n0.getMonth()+1);
