@@ -460,7 +460,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .moods button.on b{color:var(--ink)}
 .rfields{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px}
 .rfield{display:block; min-width:0}
-.rfield textarea{width:100%; min-height:76px}
+.rfield textarea{width:100%; display:block; min-height:76px}
 
 /* ── Misc ─────────────────────────────── */
 .banner{display:flex; gap:10px; align-items:flex-start; padding:12px 15px; border-radius:var(--r-md); font-size:13px; margin-bottom:18px; font-weight:500}
@@ -482,7 +482,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   width:100%; max-width:430px; padding:24px 24px 20px; animation:mpop .18s ease-out}
 @keyframes mpop{from{opacity:0; transform:translateY(8px) scale(.98)}}
 .mmsg{font-size:14.5px; line-height:1.65; color:var(--ink); font-weight:500; white-space:pre-line}
-.mbox input{margin-top:14px}
+#mInput{margin-top:14px}   /* 한 칸짜리 확인창 전용 — 칸을 나눈 창까지 밀리면 안 된다 */
 .mbox.wide{max-width:640px}
 .shead{display:flex; align-items:flex-start; gap:12px; justify-content:space-between; margin-bottom:12px}
 .shttl b{font-size:16px; font-weight:800; display:block}
@@ -516,7 +516,7 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .ffield{display:block}
 .ffield > span{display:block; font-size:11.5px; font-weight:800; color:var(--ink-2); margin-bottom:5px}
 .ffield > span i{color:var(--out); font-style:normal; margin-left:3px}
-.ffield input,.ffield select{width:100%}
+.ffield input,.ffield select{width:100%; display:block}
 .ffield.hide,.frow.hide{display:none}
 .ffield em{display:block; font-size:11px; color:var(--muted); font-weight:600; font-style:normal; margin-top:4px}
 .frow{display:grid; grid-template-columns:1fr 1fr; gap:13px}
