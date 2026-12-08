@@ -636,9 +636,9 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .cloudform .field.wide{grid-column:1/-1}
 .sqlbox{background:#2B2E3C; color:#E8EAF2; border-radius:var(--r-sm); padding:13px 15px; font-size:11.5px;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace; line-height:1.65; white-space:pre; overflow-x:auto; margin:10px 0}
-.steps{counter-reset:st; margin:0; padding:0; list-style:none}
-.steps li{counter-increment:st; position:relative; padding:0 0 11px 27px; font-size:13px; color:var(--ink-2); line-height:1.6}
-.steps li::before{content:counter(st); position:absolute; left:0; top:1px; width:18px; height:18px; border-radius:50%;
+.steps{margin:0; padding:0; list-style:none}   /* 번호는 start 를 따르는 list-item 카운터로 센다 */
+.steps li{position:relative; padding:0 0 11px 27px; font-size:13px; color:var(--ink-2); line-height:1.6}
+.steps li::before{content:counter(list-item); position:absolute; left:0; top:1px; width:18px; height:18px; border-radius:50%;
   background:var(--ink); color:#fff; font-size:10.5px; font-weight:800; display:flex; align-items:center; justify-content:center}
 .scrollnav{position:fixed; right:26px; bottom:26px; z-index:800; display:flex; flex-direction:column; gap:8px}
 .scrollnav button{width:42px; height:42px; border-radius:50%; border:1px solid var(--line);
@@ -1271,7 +1271,7 @@ RegEx 사용    켜기
           알림 원문을 그대로 보내는 방식이라 줄바꿈·따옴표가 있어도 깨지지 않습니다.
           함수를 만든 직후에는 1분쯤 기다렸다 시험해 보세요.</p>
 
-          <ol class="steps" start="9">
+          <ol class="steps" start="8">
             <li>설정 → 배터리에서 MacroDroid를 <b>최적화 제외</b>로 두면 절전 중에도 놓치지 않습니다.</li>
           </ol>
         </div>
