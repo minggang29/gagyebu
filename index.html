@@ -405,9 +405,13 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .ghead{display:flex; align-items:flex-start; justify-content:space-between; gap:10px 14px; flex-wrap:wrap; margin-bottom:10px}
 .ghead b{font-size:14.5px; font-weight:800; display:block}
 .ghead span{display:block; font-size:11.5px; color:var(--muted); font-weight:700; margin-top:2px}
-.gbar{height:9px; border-radius:20px; background:var(--line-2); overflow:hidden}
-.gbar i{display:block; height:100%; border-radius:20px; background:var(--save); transition:width .5s cubic-bezier(.4,0,.2,1)}
-.gbar i.ok{background:var(--in)}
+/* 10칸으로 나눈 진행 막대 — 한 칸이 10% */
+.gbar{display:flex; gap:5px; height:15px}
+.gbar span{flex:1 1 0; min-width:0; border:1px solid var(--line); border-radius:5px;
+  background:var(--surface-2); overflow:hidden}
+.gbar span i{display:block; height:100%; background:var(--save); transition:width .45s cubic-bezier(.4,0,.2,1)}
+.gbar.ok span i{background:var(--in)}
+.gbar.ok span{border-color:#BFE3D3}
 .gfoot{display:flex; justify-content:space-between; align-items:baseline; gap:10px;
   font-size:12.5px; font-weight:700; color:var(--ink-2); margin-top:6px}
 .gfoot .ok{color:var(--in)}
@@ -3025,6 +3029,21 @@ function goalDone(g){
     return set?set.has(t.catId):typeOf(t.catId)==='saving';
   }).reduce((a,t)=>a+t.amount,0);
 }
+/* 10칸 막대 — n번째 칸은 (n-1)0%~n0% 구간을 담는다 */
+function barHTML(pct,ok){
+  let out='<div class="gbar'+(ok?' ok':'')+'">';
+  for(let i=0;i<10;i++){
+    const w=Math.round(Math.min(100,Math.max(0,(pct-i*10)*10)));
+    out+='<span><i style="width:'+w+'%"></i></span>';
+  }
+  return out+'</div>';
+}
+function setBar(row,pct,ok){
+  const bar=row.querySelector('.gbar'); if(!bar)return;
+  bar.classList.toggle('ok',!!ok);
+  Array.from(bar.children).forEach((sp,i)=>{
+    sp.firstChild.style.width=Math.round(Math.min(100,Math.max(0,(pct-i*10)*10)))+'%';});
+}
 function renderGoal(){
   const box=$('#goalBox'), all=db.goals||[];
   /* 기한이 빠른 것부터, 기한 없는 것은 맨 뒤로 */
@@ -3050,7 +3069,7 @@ function renderGoal(){
         <div class="row"><button class="btn sm ghost" data-gedit="${g.id}">수정</button>
           <button class="btn sm ghost" data-grm="${g.id}">삭제</button></div>
       </div>
-      <div class="gbar"><i class="${over?'ok':''}" style="width:${Math.min(100,Math.max(0,pct))}%"></i></div>
+      ${barHTML(pct,over)}
       <div class="gfoot"><span>${g.manual?
         '<input class="binput gdone" type="number" step="10000" data-gdone="'+g.id+'" value="'+(g.done||'')+'" placeholder="0"> / '+won(g.target)
         :won(done)+' / '+won(g.target)}</span>
@@ -3357,9 +3376,8 @@ $('#goalBox').addEventListener('input',e=>{
   const g=(db.goals||[]).find(x=>x.id===i.dataset.gdone); if(!g)return;
   g.done=Number(i.value)||0; persist();
   const row=i.closest('.goalrow'), pct=g.target?Math.round(g.done/g.target*100):0, left=g.target-g.done;
-  const bar=row.querySelector('.gbar i'), tail=row.querySelector('.gfoot span:last-child');
-  bar.style.width=Math.min(100,Math.max(0,pct))+'%';
-  bar.classList.toggle('ok',left<=0); row.classList.toggle('done',left<=0);
+  const tail=row.querySelector('.gfoot span:last-child');
+  setBar(row,pct,left<=0); row.classList.toggle('done',left<=0);
   tail.className=left<=0?'ok':'';
   tail.textContent=left<=0?'목표 달성':pct+'% · '+won(left)+' 남음';
 });
