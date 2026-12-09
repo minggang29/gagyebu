@@ -462,6 +462,56 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .rfield{display:block; min-width:0}
 .rfield textarea{width:100%; display:block; min-height:76px}
 
+/* ── 검색 ── */
+.findbtn{display:flex; align-items:center; gap:8px; width:100%; margin:0 0 16px; padding:9px 11px;
+  border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface-2);
+  color:var(--muted); font-weight:700; font-size:13px; cursor:pointer; transition:.15s}
+.findbtn:hover{background:#fff; border-color:#D8DDEB; color:var(--ink-2)}
+.findbtn span{flex:1; text-align:left}
+.findbtn kbd{font:inherit; font-size:10px; font-weight:800; letter-spacing:.02em; color:var(--muted);
+  background:var(--line-2); border-radius:5px; padding:2px 5px}
+#find{align-items:flex-start}
+.findbox{width:min(760px,calc(100vw - 32px)); margin-top:7vh; background:var(--surface);
+  border-radius:var(--r-lg); box-shadow:var(--shadow-lg); overflow:hidden;
+  display:flex; flex-direction:column; max-height:86vh; animation:mpop .16s ease-out}
+.findtop{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); color:var(--muted)}
+.findtop input{flex:1; min-width:0; border:0 !important; background:transparent !important; padding:4px 0 !important;
+  font-size:16px; font-weight:700; box-shadow:none !important}
+.findopt{display:flex; flex-wrap:wrap; gap:8px 14px; padding:12px 16px; border-bottom:1px solid var(--line-2)}
+.findsum{padding:11px 16px; font-size:12.5px; font-weight:700; color:var(--ink-2);
+  background:var(--surface-2); border-bottom:1px solid var(--line-2);
+  display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline}
+.findsum .fs-out{color:var(--out)} .findsum .fs-in{color:var(--in)} .findsum .fs-save{color:var(--save)}
+.findsum .fs-more{color:var(--muted); font-weight:600}
+.findlist{overflow:auto; -webkit-overflow-scrolling:touch}
+.fmon{position:sticky; top:0; background:var(--surface); padding:9px 16px 5px; font-size:11px;
+  font-weight:800; color:var(--muted); letter-spacing:.04em; border-bottom:1px solid var(--line-2)}
+.frow2{display:grid; grid-template-columns:66px 52px minmax(0,1.1fr) minmax(0,1.3fr) 128px;
+  gap:12px; align-items:center; width:100%; text-align:left; padding:10px 16px;
+  border:0; border-bottom:1px solid var(--line-2); background:transparent; cursor:pointer}
+.frow2:hover,.frow2.sel{background:var(--save-soft)}
+.frow2 > *{min-width:0}
+.fdate{font-size:12px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.fcat b{display:block; font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.fcat span{display:block; font-size:10.5px; color:var(--muted); font-weight:600;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.fmemo{font-size:12.5px; color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.fmemo i{font-style:normal; color:var(--muted)}
+.famt{text-align:right; font-weight:800; font-variant-numeric:tabular-nums; font-size:13.5px}
+.frow2 mark{background:#FFEDA6; color:inherit; border-radius:3px; padding:0 1px}
+.findempty{padding:44px 20px; text-align:center; color:var(--muted); font-size:13px; line-height:1.7}
+.findempty b{display:block; color:var(--ink-2); font-size:14px; margin-bottom:6px}
+tr.flash > td{animation:flash 1.8s ease-out}
+@keyframes flash{0%,55%{background:#FFEDA6}100%{background:transparent}}
+@media (max-width:720px){
+  .frow2{grid-template-columns:62px minmax(0,1fr) 108px; gap:4px 10px; padding:11px 14px}
+  .frow2 .ftag{grid-row:1; grid-column:2}
+  .frow2 .fcat{grid-column:2; grid-row:2}
+  .frow2 .fmemo{grid-column:1/-1; grid-row:3}
+  .frow2 .fdate{grid-row:1; align-self:start}
+  .frow2 .famt{grid-row:1/3; grid-column:3; align-self:center}
+}
+
 /* ── Misc ─────────────────────────────── */
 .banner{display:flex; gap:10px; align-items:flex-start; padding:12px 15px; border-radius:var(--r-md); font-size:13px; margin-bottom:18px; font-weight:500}
 .banner.warn{background:var(--warn-soft); color:#8A5A16; border:1px solid #F0DDB8}
@@ -797,8 +847,10 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   .navrow{flex:1 1 100%; min-width:0; flex-direction:row; flex-wrap:wrap; gap:6px; margin:0}
   .brand b{font-size:16px}
   .brand span{font-size:9px; letter-spacing:.1em}
-  .ledbox{flex:1 1 auto; min-width:120px; margin:0}
+  .ledbox{flex:1 1 auto; min-width:110px; margin:0}
   .ledbox label{display:none}
+  .findbtn{flex:1 1 110px; width:auto; min-width:0; margin:0; padding:8px 10px; font-size:12.5px}
+  .findbtn kbd{display:none}
   .ledbox select{padding:7px 9px; font-size:13px}
   .navbtn{order:1; flex:1 1 28%; min-width:0; justify-content:center; padding:8px 4px; font-size:12.5px;
     white-space:nowrap; border-radius:8px}
@@ -892,6 +944,9 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
    <div class="sidein">
     <div class="brand"><b>가계부</b><span>ledger</span></div>
     <div class="ledbox"><label>현재 가계부</label><select id="ledgerSel"></select></div>
+    <button class="findbtn" id="findOpen" title="모든 달에서 찾기 (Ctrl+K)">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>검색</span><kbd id="findKbd">Ctrl K</kbd></button>
     <div class="navrow">
       <button class="navbtn on" data-page="month"><span class="dot"></span>월별 기록</button>
     <div class="subnav" id="subnav">
@@ -1387,6 +1442,22 @@ RegEx 사용    켜기
     <div class="mbtns"><button class="btn" id="mNo">취소</button><button class="btn primary" id="mYes">확인</button></div>
   </div>
 </div>
+<div class="modal hide" id="find">
+  <div class="findbox">
+    <div class="findtop">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="text" id="fq" autocomplete="off" spellcheck="false"
+             placeholder="가맹점 · 메모 · 카테고리 · 결제 수단 · 금액으로 찾기">
+      <button class="btn sm ghost" id="findX">닫기</button>
+    </div>
+    <div class="findopt">
+      <div class="seg mini" id="fRange"><button class="on" data-r="all">전체 기간</button><button data-r="y">올해</button><button data-r="12">최근 1년</button></div>
+      <div class="seg mini" id="fType"><button class="on" data-t="all">전체</button><button data-t="income">수입</button><button data-t="expense">지출</button><button data-t="saving">저축</button></div>
+    </div>
+    <div class="findsum" id="fSum"></div>
+    <div class="findlist" id="fList"></div>
+  </div>
+</div>
 <div class="modal hide" id="form">
   <div class="mbox">
     <div class="fhead"><b id="fTitle"></b><span id="fSub" class="hide"></span></div>
@@ -1582,6 +1653,7 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(mRes)closeModal(false);
   else if(fRes)closeForm(false);
+  else if(findOn)closeFind();
   else if(shCtx)closeSheet();});
 
 /* ══════════════ 1. 데이터 모델 ══════════════ */
@@ -4240,6 +4312,132 @@ $('#smsList').addEventListener('click',async e=>{
     persist(); renderSMS(); toast('무시했습니다.');
   }
 });
+
+/* ══════════════ 0-3. 모든 달에서 찾기 ══════════════ */
+let findOn=false, findRange='all', findType='all', findRows=[], findSel=-1, findTimer=null;
+const FIND_MAX=300;
+
+function openFind(){
+  findOn=true;
+  const f=$('#find'); f.classList.remove('hide');
+  const q=$('#fq'); setTimeout(()=>{q.focus(); q.select();},30);
+  runFind();
+}
+function closeFind(){findOn=false; $('#find').classList.add('hide');}
+
+/* 찾는 말이 여러 개면 모두 들어 있는 기록만 남긴다 */
+function findHay(t){
+  const p=pathOf(t.catId);
+  return [t.date, t.date.replace(/-/g,''), t.date.replace(/-/g,'.'),
+    p.join(' '), t.memo||'', t.method||'',
+    String(Math.abs(t.amount)), won(Math.abs(t.amount))].join(' ').toLowerCase();
+}
+function hl(text,terms){
+  let out=esc(text||'');
+  terms.forEach(w=>{
+    if(!w)return;
+    const re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');
+    out=out.replace(re,'\u0001$1\u0002');
+  });
+  return out.replace(/\u0001/g,'<mark>').replace(/\u0002/g,'</mark>');
+}
+function runFind(){
+  const raw=$('#fq').value.trim();
+  const terms=raw.toLowerCase().split(/\s+/).filter(Boolean);
+  const now=new Date();
+  let from='';
+  if(findRange==='y')from=now.getFullYear()+'-01';
+  else if(findRange==='12'){const d=new Date(now.getFullYear(),now.getMonth()-11,1);
+    from=d.getFullYear()+'-'+pad(d.getMonth()+1);}
+  let rows=db.txs.filter(t=>{
+    if(from&&t.date.slice(0,7)<from)return false;
+    if(findType!=='all'&&typeOf(t.catId)!==findType)return false;
+    if(!terms.length)return false;
+    const h=findHay(t);
+    return terms.every(w=>h.includes(w));
+  });
+  rows.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:((b.ord||0)-(a.ord||0)));
+  findRows=rows; findSel=-1;
+  const sum={income:0,expense:0,saving:0};
+  rows.forEach(t=>{const ty=typeOf(t.catId)||'expense'; sum[ty]+=t.amount;});
+  const S=$('#fSum'), L=$('#fList');
+  if(!raw){S.textContent='';
+    L.innerHTML='<div class="findempty"><b>찾을 말을 입력하세요</b>'+
+      '가맹점 이름 · 메모 · 카테고리 · 결제 수단 · 금액 어느 쪽으로도 찾습니다.<br>'+
+      '여러 낱말을 띄어 쓰면 모두 들어 있는 기록만 나옵니다. (예: 스타벅스 11월)</div>';
+    return;}
+  if(!rows.length){S.textContent='';
+    L.innerHTML='<div class="findempty"><b>‘'+esc(raw)+'’에 맞는 기록이 없습니다</b>'+
+      '기간이나 구분을 넓혀 보세요.</div>';
+    return;}
+  const bits=['<b>'+rows.length+'건</b>'];
+  if(sum.expense)bits.push('<span class="fs-out">지출 '+won(sum.expense)+'</span>');
+  if(sum.income)bits.push('<span class="fs-in">수입 '+won(sum.income)+'</span>');
+  if(sum.saving)bits.push('<span class="fs-save">저축 '+won(sum.saving)+'</span>');
+  if(rows.length>FIND_MAX)bits.push('<span class="fs-more">아래에는 최근 '+FIND_MAX+'건만 보입니다</span>');
+  S.innerHTML=bits.join('');
+  let html='', mon='';
+  rows.slice(0,FIND_MAX).forEach((t,i)=>{
+    const ym=t.date.slice(0,7);
+    if(ym!==mon){mon=ym; html+='<div class="fmon">'+ym.slice(0,4)+'년 '+Number(ym.slice(5))+'월</div>';}
+    const ty=typeOf(t.catId)||'expense', p=pathOf(t.catId);
+    html+='<button class="frow2" data-fi2="'+i+'">'+
+      '<span class="fdate">'+t.date.slice(5).replace('-','. ')+'</span>'+
+      '<span class="ftag"><span class="tag '+TYPE[ty].cls+'">'+TYPE[ty].label+'</span></span>'+
+      '<span class="fcat"><b>'+hl(p[p.length-1]||'삭제된 분류',terms)+'</b>'+
+        (p.length>1?'<span>'+hl(p.slice(0,-1).join(' › '),terms)+'</span>':'')+'</span>'+
+      '<span class="fmemo">'+(t.memo?hl(t.memo,terms):'<i>—</i>')+
+        (t.method?' <i>· '+hl(t.method,terms)+'</i>':'')+'</span>'+
+      '<span class="famt">'+amtCell(ty,t.amount)+'</span>'+
+      '</button>';
+  });
+  L.innerHTML=html; L.scrollTop=0;
+}
+/* 결과를 누르면 그 달로 가서 해당 줄을 비춘다 */
+function goToTx(t){
+  closeFind();
+  curYM=t.date.slice(0,7);
+  txFilter='all'; $$('#txFilter button').forEach(b=>b.classList.toggle('on',b.dataset.f==='all'));
+  delete txClosed[t.date];
+  const nav=$('.navbtn[data-page="month"]');
+  if(nav&&!nav.classList.contains('on'))nav.click(); else{resetForm(); renderMonth();}
+  setTimeout(()=>{
+    const row=$('#txList tr[data-id="'+t.id+'"]');
+    if(!row){toast('그 기록을 찾지 못했습니다.','warn'); return;}
+    row.scrollIntoView({block:'center',behavior:'smooth'});
+    row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+    setTimeout(()=>row.classList.remove('flash'),2000);
+  },90);
+}
+function findMove(d){
+  const n=Math.min(findRows.length,FIND_MAX); if(!n)return;
+  findSel=findSel<0?(d>0?0:n-1):(findSel+d+n)%n;
+  const btns=$$('#fList .frow2');
+  btns.forEach((b,i)=>b.classList.toggle('sel',i===findSel));
+  if(btns[findSel])btns[findSel].scrollIntoView({block:'nearest'});
+}
+$('#findOpen').onclick=openFind;
+$('#findX').onclick=closeFind;
+$('#find').onclick=e=>{if(e.target.id==='find')closeFind();};
+$('#fq').addEventListener('input',()=>{clearTimeout(findTimer); findTimer=setTimeout(runFind,110);});
+$('#fq').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault(); findMove(1);}
+  else if(e.key==='ArrowUp'){e.preventDefault(); findMove(-1);}
+  else if(e.key==='Enter'){e.preventDefault();
+    const i=findSel<0?0:findSel; if(findRows[i])goToTx(findRows[i]);}
+});
+$('#fList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-fi2]'); if(!b)return;
+  const t=findRows[Number(b.dataset.fi2)]; if(t)goToTx(t);
+});
+$('#fRange').addEventListener('click',e=>{const b=e.target.closest('[data-r]'); if(!b)return;
+  findRange=b.dataset.r; $$('#fRange button').forEach(x=>x.classList.toggle('on',x===b)); runFind(); $('#fq').focus();});
+$('#fType').addEventListener('click',e=>{const b=e.target.closest('[data-t]'); if(!b)return;
+  findType=b.dataset.t; $$('#fType button').forEach(x=>x.classList.toggle('on',x===b)); runFind(); $('#fq').focus();});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault(); findOn?closeFind():openFind();}
+});
+if(/Mac|iPhone|iPad/.test(navigator.platform||''))$('#findKbd').textContent='⌘K';
 
 /* ══════════════ 9-1-1. 사이드바 목차 ══════════════ */
 function sideToc(navSel,pageSel){
