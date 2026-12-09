@@ -383,8 +383,9 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
   border-top:1px solid var(--line); margin-top:4px; padding:12px 6px 2px; font-weight:700; font-size:13px}
 .bigsum b.up{color:var(--out)} .bigsum b.ok{color:var(--in)}
 .num{text-align:right}
-.acctrow{display:grid; grid-template-columns:minmax(110px,1fr) minmax(110px,1fr) 150px minmax(130px,170px);
+.acctrow{display:grid; grid-template-columns:minmax(100px,1fr) minmax(80px,.75fr) 150px minmax(0,208px);
   gap:12px; align-items:center; padding:9px 6px; border-bottom:1px solid var(--line-2)}
+.acctrow > .row{flex-wrap:nowrap}
 .acctrow > div{min-width:0}
 .acctrow.head-row{border-bottom:1px solid var(--line); padding-bottom:9px}
 .acctrow.head-row > div{font-size:11.5px; color:var(--muted); font-weight:700}
@@ -1378,10 +1379,13 @@ RegEx 사용    켜기
       <div class="card" id="sec-asset">
         <div class="card-head"><h3>자산 현황</h3>
           <div class="row"><button class="btn sm" id="acctAdd">통장 추가</button>
-          <button class="btn sm primary" id="assetSnap">이번 분기 기록</button></div></div>
+          <button class="btn sm primary" id="assetSnap" title="지금 총자산을 이번 분기 기록으로 남깁니다">이번 분기 기록</button></div></div>
         <p class="sub"><b>돈이 남아 있는 통장만</b> 적습니다 — 비상금 · 예적금 · 청약 · 투자처럼 쌓이는 곳.
         고정비 · 변동비처럼 매달 채워서 다 쓰는 쪼갠 통장은 넣지 않아야, 기록한 날이 월초냐 월말이냐에 따라
-        총자산이 출렁이지 않습니다. 분기마다 한 번 기록해 두면 자산이 어떻게 늘었는지 보입니다.</p>
+        총자산이 출렁이지 않습니다.<br>
+        위 잔액은 고칠 때마다 덮어써져서 <b>지금 얼마인지</b>만 남습니다. 석 달에 한 번
+        <b>「이번 분기 기록」</b>을 누르면 그 순간의 총자산이 아래에 한 칸으로 남아, 분기마다
+        자산이 얼마나 늘었는지 비교할 수 있습니다.</p>
         <div id="acctBox"></div>
       </div>
 
@@ -3085,11 +3089,14 @@ function renderAcct(){
     '비상금 · 예적금처럼 돈이 남아 있는 통장을 넣어 두세요.</div>'+hist; return;}
   box.innerHTML='<div class="acctrow head-row"><div>은행</div><div>용도</div>'+
     '<div class="num">잔액</div><div></div></div>'+
-    list.map(a=>`<div class="acctrow" data-aid="${a.id}">
+    list.map((a,i)=>`<div class="acctrow" data-aid="${a.id}">
       <div><b>${esc(a.bank)}</b></div>
       <div class="ause">${esc(a.use||'')}</div>
       <div class="num"><input class="binput num" type="number" step="1000" data-abal="${a.id}" value="${a.amount||''}" placeholder="0"></div>
-      <div class="row" style="justify-content:flex-end"><button class="btn sm ghost" data-aedit="${a.id}">수정</button>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn ico" data-aup="${a.id}" title="한 칸 위로" aria-label="한 칸 위로"${i===0?' disabled':''}>${ICON.up}</button>
+        <button class="btn ico" data-adn="${a.id}" title="한 칸 아래로" aria-label="한 칸 아래로"${i===list.length-1?' disabled':''}>${ICON.down}</button>
+        <button class="btn sm ghost" data-aedit="${a.id}">수정</button>
         <button class="btn sm ghost" data-arm="${a.id}">삭제</button></div>
     </div>`).join('')+
     `<div class="bigsum"><span>통장 ${list.length}개</span><span>총자산 <b>${won(total)}</b></span></div>`+hist;
@@ -3364,6 +3371,14 @@ async function acctForm(a){
 $('#acctAdd').onclick=()=>acctForm(null);
 $('#acctBox').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-aedit]'), rm=e.target.closest('[data-arm]'), qr=e.target.closest('[data-qrm]');
+  const up=e.target.closest('[data-aup]'), dn=e.target.closest('[data-adn]');
+  if(up||dn){
+    const id=(up||dn).dataset.aup||(up||dn).dataset.adn, d=up?-1:1;
+    const i=(db.accts||[]).findIndex(x=>x.id===id), j=i+d;
+    if(i<0||j<0||j>=db.accts.length)return;
+    const t=db.accts[i]; db.accts[i]=db.accts[j]; db.accts[j]=t;
+    persist(); renderAcct(); return;
+  }
   if(ed)return acctForm((db.accts||[]).find(x=>x.id===ed.dataset.aedit));
   if(rm){const x=(db.accts||[]).find(v=>v.id===rm.dataset.arm); if(!x)return;
     if(!await ask('‘'+x.bank+'’ 통장을 지웁니다.',{ok:'지우기',danger:true}))return;
