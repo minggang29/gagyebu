@@ -108,7 +108,10 @@ h1,h2,h3,h4{margin:0; letter-spacing:-.02em}
 .stat{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); padding:15px 16px; box-shadow:var(--shadow); position:relative; overflow:hidden}
 .stat::after{content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c,var(--line))}
 .stat .lbl{font-size:11.5px; color:var(--muted); font-weight:600; letter-spacing:.02em}
-.stat .val{font-size:21px; font-weight:800; margin-top:5px; letter-spacing:-.03em}
+.stat .val{font-size:21px; font-weight:800; margin-top:5px; letter-spacing:-.03em;
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 7px}
+.stat .val .pc{font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:0}
+.c-save .val .pc{color:var(--save)}
 .stat .sub2{font-size:11.5px; color:var(--muted); margin-top:4px; font-weight:600}
 .c-in{--c:var(--in)} .c-in .val{color:var(--in)}
 .c-out{--c:var(--out)} .c-out .val{color:var(--out)}
@@ -3230,13 +3233,21 @@ function renderYear(){
   const T={inc:ms.reduce((s,m)=>s+m.inc,0),exp:ms.reduce((s,m)=>s+m.exp,0),sav:ms.reduce((s,m)=>s+m.sav,0),
            bud:active.reduce((s,m)=>s+m.bud,0),sbud:active.reduce((s,m)=>s+m.sbud,0)};
   const budMonths=active.filter(m=>m.bud>0).length, sbudMonths=active.filter(m=>m.sbud>0).length;
+  /* 수입을 100으로 본 비율 — 지출 + 저축 + 잔액 = 100% */
+  const share=(v,lbl)=>T.inc>0?'<span class="pc">'+lbl+' '+(v/T.inc*100).toFixed(1)+'%</span>':'';
+  const vs=(ko,n)=>ko+' 예산 '+n+'개월 대비 ';   /* 예산이 실제로 잡힌 달만 센다 */
   $('#yStats').innerHTML=[
-    ['c-in','연간 총수입',T.inc,'월평균 '+won(T.inc/d)],
-    ['c-out','연간 총지출',T.exp,T.bud?(T.exp<=T.bud?'예산 대비 <span class="down">'+won(T.bud-T.exp)+' 남음</span>':'예산 대비 <span class="up">'+won(T.exp-T.bud)+' 초과</span>'):'월평균 '+won(T.exp/d)],
-    ['c-save','연간 총저축',T.sav,T.sbud?(T.sav>=T.sbud?'목표 대비 <span class="down">'+won(T.sav-T.sbud)+' 초과 달성</span>':'목표 대비 <span class="up">'+won(T.sbud-T.sav)+' 부족</span>'):'월평균 '+won(T.sav/d)],
-    ['c-net','연간 잔액',T.inc-T.exp-T.sav,'기록된 달 '+active.length+'개월 기준'],
-    ['c-acc','누적 저축',accSaving(curYear+'-12'),curYear+'년 12월 말 기준']
-  ].map(([c,l,v,s])=>`<div class="stat ${c}"><div class="lbl">${l}</div><div class="val num">${won(v)}</div><div class="sub2">${s}</div></div>`).join('');
+    ['c-in','연간 총수입',T.inc,'월평균 '+won(T.inc/d),''],
+    ['c-out','연간 총지출',T.exp,
+      T.bud?vs('지출',budMonths)+(T.exp<=T.bud?'<span class="down">'+won(T.bud-T.exp)+' 남음</span>':'<span class="up">'+won(T.exp-T.bud)+' 초과</span>')
+           :'월평균 '+won(T.exp/d), share(T.exp,'수입의')],
+    ['c-save','연간 총저축',T.sav,
+      T.sbud?vs('저축',sbudMonths)+(T.sav>=T.sbud?'<span class="down">'+won(T.sav-T.sbud)+' 초과 달성</span>':'<span class="up">'+won(T.sbud-T.sav)+' 부족</span>')
+            :'월평균 '+won(T.sav/d), share(T.sav,'저축률')],
+    ['c-net','연간 잔액',T.inc-T.exp-T.sav,'기록된 달 '+active.length+'개월 기준',share(T.inc-T.exp-T.sav,'수입의')],
+    ['c-acc','누적 저축',accSaving(curYear+'-12'),curYear+'년 12월 말 기준','']
+  ].map(([c,l,v,s,pc])=>`<div class="stat ${c}"><div class="lbl">${l}</div>`+
+    `<div class="val num">${won(v)}${pc}</div><div class="sub2">${s}</div></div>`).join('');
 
   /* SVG 막대 그래프 */
   const max=Math.max(1,...ms.map(m=>Math.max(m.inc,m.exp,m.sav,m.bud,m.sbud)));
