@@ -430,8 +430,11 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .goalrow.done .ghead b{color:var(--in)}
 
 /* ── 위시 리스트 ── */
-.wishrow{display:grid; grid-template-columns:minmax(170px,1fr) 120px 206px minmax(118px,150px);
+.wishrow{display:grid; grid-template-columns:minmax(150px,1fr) 92px 118px 206px minmax(118px,150px);
   gap:16px; align-items:center; padding:11px 6px; border-bottom:1px solid var(--line-2)}
+.wdate b{display:block; font-size:12.5px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.wdate span{display:block; font-size:10.5px; color:var(--muted); font-weight:700; margin-top:1px}
+.wishrow.bought .wdate b,.wishrow.passed .wdate b{color:var(--muted)}
 .wishrow > div{min-width:0}
 .wishrow.head-row{border-bottom:1px solid var(--line); padding-bottom:9px}
 .wishrow.head-row > div{font-size:11.5px; color:var(--muted); font-weight:700}
@@ -837,7 +840,9 @@ tr.flash > td{animation:flash 1.8s ease-out}
   .wishrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 10px; padding:13px 4px}
   .wishrow.head-row{display:none}
   .wishrow .wname{grid-column:1/-1}
-  .wishrow .num{text-align:left}
+  .wishrow .wdate{grid-column:1}
+  .wishrow .wdate b{display:inline} .wishrow .wdate span{display:inline; margin-left:5px}
+  .wishrow .num{text-align:right}
   .wishrow > .row{justify-content:flex-end !important}
   .wishrow > .wst{grid-column:1/-1}
 
@@ -3257,6 +3262,11 @@ function renderGoal(){
 }
 /* ── 위시 리스트 ── */
 const WSTATE={want:'고민 중',bought:'샀음',passed:'참았음'};
+const dShort=ts=>{if(!ts)return '—'; const d=new Date(ts);
+  return (d.getFullYear()===new Date().getFullYear()?'':d.getFullYear()+'. ')+(d.getMonth()+1)+'. '+d.getDate();};
+const sinceTxt=ts=>{if(!ts)return '';
+  const n=Math.floor((Date.now()-ts)/86400000);
+  return n<=0?'오늘':(n===1?'어제':n+'일째');};
 const stars=n=>'★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(0,5-n);
 function renderWish(){
   const box=$('#wishBox'), all=db.wish||[];
@@ -3269,8 +3279,8 @@ function renderWish(){
     '사고 싶은 게 생기면 바로 사지 말고 여기에 먼저 적어 보세요.</div>'; return;}
   const ord={want:0,passed:1,bought:2};
   const list=all.slice().sort((a,b)=>(ord[a.state]-ord[b.state])||((b.star||0)-(a.star||0))||((b.at||0)-(a.at||0)));
-  box.innerHTML='<div class="wishrow head-row"><div>사고 싶은 것</div><div class="num">가격</div>'+
-    '<div>어떻게 했나요</div><div></div></div>'+
+  box.innerHTML='<div class="wishrow head-row"><div>사고 싶은 것</div><div>적은 날</div>'+
+    '<div class="num">가격</div><div>어떻게 했나요</div><div></div></div>'+
     list.map(w=>{
       const seg=['want','passed','bought'].map(st=>
         '<button data-wst="'+w.id+'|'+st+'"'+(w.state===st?' class="on '+(st==='passed'?'keep':'buy')+'"':'')+'>'+
@@ -3279,6 +3289,8 @@ function renderWish(){
         (w.memo?'<em>'+esc(w.memo)+'</em>':'');
       return '<div class="wishrow '+w.state+'" data-wid="'+w.id+'">'+
         '<div class="wname"><b>'+esc(w.name)+'</b>'+(meta?'<span>'+meta+'</span>':'')+'</div>'+
+        '<div class="wdate"><b>'+dShort(w.at)+'</b>'+
+          (w.state==='want'?'<span>'+sinceTxt(w.at)+'</span>':'')+'</div>'+
         '<div class="num wamt">'+won(w.price||0)+'</div>'+
         '<div class="wst"><div class="seg mini">'+seg+'</div></div>'+
         '<div class="row" style="justify-content:flex-end">'+
