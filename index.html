@@ -1045,7 +1045,7 @@ tr.flash > td{animation:flash 1.8s ease-out}
           <div class="field"><label>대분류</label><select id="fL1"></select></div>
           <div class="field"><label>중분류</label><select id="fL2"></select></div>
           <div class="field"><label>소분류</label><select id="fL3"></select></div>
-          <div class="field"><label>금액</label><input type="number" id="fAmt" placeholder="0" step="10"></div>
+          <div class="field"><label>금액</label><input type="text" inputmode="numeric" data-money id="fAmt" placeholder="0"></div>
           <div class="field"><label>결제 수단</label><select id="fMethod"></select></div>
           <div class="field"><label>&nbsp;</label><div class="row"><button class="btn primary" id="fSave">추가</button><button class="btn ghost hide" id="fCancel">취소</button></div></div>
         </div>
@@ -1221,7 +1221,7 @@ tr.flash > td{animation:flash 1.8s ease-out}
             <div class="field"><label>어디서 뺄까요</label><select id="mvFrom"></select></div>
             <span class="mvar">→</span>
             <div class="field"><label>어디에 더할까요</label><select id="mvTo"></select></div>
-            <div class="field"><label>금액</label><input type="number" id="mvAmt" min="0" step="1000" placeholder="0"></div>
+            <div class="field"><label>금액</label><input type="text" inputmode="numeric" data-money="+" id="mvAmt" placeholder="0"></div>
             <div class="field"><label>&nbsp;</label><div class="row"><button class="btn primary" id="mvGo">옮기기</button><button class="btn ghost" id="mvCancel">닫기</button></div></div>
           </div>
           <p class="hint" id="mvHint"></p>
@@ -1229,7 +1229,7 @@ tr.flash > td{animation:flash 1.8s ease-out}
         <div class="movebox hide" id="addBox">
           <div class="adrow">
             <div class="field"><label>어디에 더할까요</label><select id="adTo"></select></div>
-            <div class="field"><label>늘릴 금액</label><input type="number" id="adAmt" min="0" step="1000" placeholder="0"></div>
+            <div class="field"><label>늘릴 금액</label><input type="text" inputmode="numeric" data-money="+" id="adAmt" placeholder="0"></div>
             <div class="field"><label>어디서 난 돈인가요</label><select id="adWhy">
               <option value="saving">저축에서 꺼냄</option>
               <option value="income">추가 수입</option>
@@ -1248,7 +1248,7 @@ tr.flash > td{animation:flash 1.8s ease-out}
           <div class="field"><label>대분류</label><select id="rL1"></select></div>
           <div class="field"><label>중분류</label><select id="rL2"></select></div>
           <div class="field"><label>소분류</label><select id="rL3"></select></div>
-          <div class="field"><label>금액</label><input type="number" id="rAmt" step="1000" placeholder="0"></div>
+          <div class="field"><label>금액</label><input type="text" inputmode="numeric" data-money id="rAmt" placeholder="0"></div>
           <div class="field"><label>결제 수단</label><select id="rMethod"></select></div>
           <div class="field"><label>매달</label><input type="number" id="rDay" min="1" max="31" value="1"></div>
           <div class="field"><label>&nbsp;</label><button class="btn primary" id="addRecur">등록</button></div>
@@ -1600,10 +1600,12 @@ function askForm(title,fields,o){
       if(g)out+='</optgroup>';
       return '<select id="'+id+'">'+out+'</select>';
     }
+    if(f.type==='number')
+      return '<input id="'+id+'" type="text" inputmode="numeric" data-money'+
+        (f.neg?'':'="+"')+' value="'+esc(nfmt(v,!f.neg))+'" placeholder="'+esc(f.ph||'')+'">';
     return '<input id="'+id+'" type="'+(f.type||'text')+'" value="'+esc(v)+'"'+
       ' placeholder="'+esc(f.ph||'')+'"'+(f.min!=null?' min="'+f.min+'"':'')+
-      (f.max!=null?' max="'+f.max+'"':'')+(f.step?' step="'+f.step+'"':'')+
-      (f.type==='number'?' inputmode="numeric"':'')+'>';
+      (f.max!=null?' max="'+f.max+'"':'')+(f.step?' step="'+f.step+'"':'')+'>';
   };
   const cell=(f,i)=>'<label class="ffield" data-fi="'+i+'"><span>'+esc(f.label)+(f.req?'<i>*</i>':'')+'</span>'+
     ctl(f,i)+(f.hint?'<em>'+esc(f.hint)+'</em>':'')+'</label>';
@@ -1818,6 +1820,39 @@ function cardBill(ym){
 /* ══════════════ 3. 상태 ══════════════ */
 const today=new Date();
 const pad=n=>String(n).padStart(2,'0');
+/* ── 돈 칸: 세 자리마다 쉼표 ──
+   type=number 는 쉼표를 담지 못해 글자 칸으로 두고 직접 넣는다.
+   data-money="+" 는 음수를 받지 않는 칸. */
+function nnum(v){
+  const s=String(v==null?'':v).replace(/[^\d-]/g,'');
+  const neg=s.startsWith('-'), d=s.replace(/-/g,'');
+  if(!d)return 0;
+  const n=Number(d);
+  return isFinite(n)?(neg?-n:n):0;
+}
+function nfmt(v,pos){
+  let s=String(v==null?'':v).replace(/[^\d-]/g,'');
+  const neg=!pos&&s.startsWith('-');
+  s=s.replace(/-/g,'').replace(/^0+(?=\d)/,'');
+  if(!s)return neg?'-':'';
+  return (neg?'-':'')+Number(s).toLocaleString('en-US');
+}
+/* 글자를 고치면 커서가 튀므로, 커서 앞의 숫자 개수를 세어 제자리에 돌려놓는다 */
+function moneyFix(el){
+  const pos=el.selectionStart==null?el.value.length:el.selectionStart;
+  const keep=el.value.slice(0,pos).replace(/[^\d]/g,'').length;
+  const out=nfmt(el.value,el.dataset.money==='+');
+  if(out===el.value)return;
+  el.value=out;
+  let i=0;
+  if(keep>0){let d=0; for(;i<out.length;i++){if(/\d/.test(out[i])){d++; if(d===keep){i++; break;}}}}
+  else i=out.startsWith('-')?1:0;
+  try{el.setSelectionRange(i,i);}catch(e){}
+}
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el&&el.tagName==='INPUT'&&el.hasAttribute('data-money'))moneyFix(el);
+},true);
 let curYM=today.getFullYear()+'-'+pad(today.getMonth()+1);
 let curYear=today.getFullYear();
 let editingId=null, txFilter='all';
@@ -2117,8 +2152,8 @@ function renderWeek(list){
       ?`<span class="wcarry ${r.carry<0?'minus':''}">${r.carry>0?'+':'−'}${won(Math.abs(r.carry))} 이월</span>`:'';
     return `<div class="wrow${cur?' now':''}${future?' later':''}${over?' over':''}" data-wk="${r.n}">
       <div class="wlbl"><b>${r.n}주차</b><span>${span(r)}${cur?' · 이번 주':''}</span></div>
-      <div class="wbud"><input class="binput num" type="number" min="0" step="1000"
-        data-wb="${r.n}" placeholder="예산" value="${r.budget||''}">${carry}</div>
+      <div class="wbud"><input class="binput num" type="text" inputmode="numeric" data-money="+"
+        data-wb="${r.n}" placeholder="예산" value="${r.budget?nfmt(r.budget):''}">${carry}</div>
       <div class="wused num">${won(r.used)}</div>
       <div class="wleft num ${r.left<0?'up':'ok'}">${r.left<0?'−'+won(-r.left):won(r.left)}</div>
       <div class="wbar"><div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div>
@@ -2150,7 +2185,7 @@ function renderBudgetTree(list){
     const editable=leaf&&db.mode==='monthly';
     html+=`<div class="brow lv${lv} ${minus||free?'over':(!b?'':(goal?(s>=b?'done':''):(s>b?'over':'')))}" data-cid="${c.id}">
       <div class="bname">${kid.length?`<button class="twist ${open.has(c.id)?'open':''}" data-tw="${c.id}">▶</button>`:'<span style="width:16px;flex:none"></span>'}<span class="txt" title="${esc(c.name)}">${esc(c.name)}</span>${dayBadge(c.id)}</div>
-      <div class="r"><span class="mlbl">예산</span>${editable?`<input class="binput num" type="number" min="0" step="1000" data-bud="${c.id}" value="${leafBudget(c.id,curYM)||''}" placeholder="0">`:`<span class="num" style="${b?'':'color:var(--muted)'}">${b?won(b):'—'}</span>`}</div>
+      <div class="r"><span class="mlbl">예산</span>${editable?`<input class="binput num" type="text" inputmode="numeric" data-money="+" data-bud="${c.id}" value="${leafBudget(c.id,curYM)?nfmt(leafBudget(c.id,curYM)):''}" placeholder="0">`:`<span class="num" style="${b?'':'color:var(--muted)'}">${b?won(b):'—'}</span>`}</div>
       <div class="r num"${s<0?' style="color:var(--out);font-weight:700"':''}><span class="mlbl">실적</span>${s?won(s):'<span style="color:var(--muted)">—</span>'}</div>
       <div class="r num" style="color:${minus||free?'var(--out)':(!b?'var(--muted)':(goal?(left<=0?'var(--in)':'var(--save)'):(left<0?'var(--out)':'var(--in)')))};font-weight:${b||minus||free?700:400}"><span class="mlbl">${goal?'목표까지':'남음'}</span>${minus?won(left)+' 필요':(free?'−'+won(s):(!b?'—':(goal?(left<=0?won(-left)+' 초과':won(left)):(left<0?'−'+won(-left):won(left)))))}</div>
       <div class="barwrap"><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div>
@@ -2519,7 +2554,7 @@ function targetCat(p){p=p||'f';return $('#'+p+'L3').value||$('#'+p+'L2').value||
   $('#'+p+'L2').onchange=()=>cascade(3,p);
 });
 $('#fSave').onclick=()=>{
-  const cat=targetCat(), amt=Number($('#fAmt').value), date=$('#fDate').value;
+  const cat=targetCat(), amt=nnum($('#fAmt').value), date=$('#fDate').value;
   if(!cat){toast('카테고리를 선택해 주세요.','warn');return;}
   if(!isLeaf(cat)){toast('가장 아래 단계의 분류까지 선택해 주세요.','warn');return;}
   if(!date){toast('날짜를 입력해 주세요.','warn');return;}
@@ -2546,7 +2581,7 @@ function resetForm(){
 $('#txList').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-edit]'), dl=e.target.closest('[data-del]');
   if(ed){const t=db.txs.find(x=>x.id===ed.dataset.edit); if(!t)return;
-    editingId=t.id; $('#fDate').value=t.date; setCat(t.catId); $('#fAmt').value=t.amount;
+    editingId=t.id; $('#fDate').value=t.date; setCat(t.catId); $('#fAmt').value=nfmt(t.amount);
     $('#fMethod').value=t.method; $('#fMemo').value=t.memo||'';
     $('#fSave').textContent='수정 저장'; $('#fCancel').classList.remove('hide');
     $('#formHint').textContent='기존 기록을 수정하고 있습니다.';
@@ -2591,7 +2626,7 @@ $('#budgetTree').addEventListener('click',e=>{
 $('#budgetTree').addEventListener('click',e=>{const tw=e.target.closest('[data-tw]');if(!tw)return;
   const id=tw.dataset.tw; open.has(id)?open.delete(id):open.add(id); renderMonth();});
 $('#budgetTree').addEventListener('input',e=>{const i=e.target.closest('[data-bud]');if(!i)return;
-  setBudget(i.dataset.bud,curYM,Number(i.value)||0); persist(); refreshBudgetRows();});
+  setBudget(i.dataset.bud,curYM,nnum(i.value)); persist(); refreshBudgetRows();});
 $('#fDate').addEventListener('change',()=>{const c=targetCat(); cascade(1,'f'); if(c)setCat(c,'f');});
 $('#budgetTree').addEventListener('change',e=>{if(e.target.closest('[data-bud]'))renderMonth();});
 $('#weekBox').addEventListener('click',e=>{
@@ -2610,7 +2645,7 @@ $('#weekBox').addEventListener('click',e=>{
 });
 $('#weekBox').addEventListener('input',e=>{
   const i=e.target.closest('[data-wb]'); if(!i)return;
-  setWkBudget(curYM,Number(i.dataset.wb),Number(i.value)||0);
+  setWkBudget(curYM,Number(i.dataset.wb),nnum(i.value));
   persist(); refreshWeekRows();
 });
 $('#wPrev').onclick=()=>keepAt('#sec-week',()=>shiftMonth(-1));
@@ -2711,7 +2746,7 @@ function renderSetup(){
       ${lv===1?`<span class="tag ${TYPE[t].cls}">${TYPE[t].label}</span>`:'<span style="color:var(--muted);font-size:11px">'+(lv===2?'중':'소')+'</span>'}
       <input class="rename grow" data-ren="${c.id}" value="${esc(c.name)}" style="font-weight:${lv===1?800:lv===2?600:500}">
       ${t==='income'?''
-        :leaf?`<input class="binput num" style="width:124px" type="number" min="0" step="1000" data-fbud="${c.id}" value="${leafBudget(c.id,curYM)||''}" placeholder="예산 없음">`
+        :leaf?`<input class="binput num" style="width:124px" type="text" inputmode="numeric" data-money="+" data-fbud="${c.id}" value="${leafBudget(c.id,curYM)?nfmt(leafBudget(c.id,curYM)):''}" placeholder="예산 없음">`
              :`<span class="subtot num" data-sub="${c.id}" title="하위 항목 합계">${budgetOf(c.id,curYM)?won(budgetOf(c.id,curYM)):'—'}</span>`}
       ${lv<3?`<button class="btn sm" data-add="${c.id}">하위 추가</button>`:''}
       <button class="btn ico" data-cup="${c.id}" title="한 칸 위로" aria-label="한 칸 위로"${first?' disabled':''}>${ICON.up}</button>
@@ -2802,7 +2837,7 @@ function renderRecurEditor(){
     +`<p class="hint">매달 고정으로 나가는 지출 <b class="num">${won(out)}</b> · 저축 <b class="num">${won(sav)}</b> (납부일 순)</p>`;
 }
 $('#addRecur').onclick=()=>{
-  const cat=targetCat('r'), amt=Number($('#rAmt').value), day=Number($('#rDay').value)||1;
+  const cat=targetCat('r'), amt=nnum($('#rAmt').value), day=Number($('#rDay').value)||1;
   if(!cat){toast('카테고리를 선택해 주세요.','warn');return;}
   if(!isLeaf(cat)){toast('가장 아래 단계의 분류까지 선택해 주세요.','warn');return;}
   if(!amt){toast('금액을 입력해 주세요.','warn');return;}
@@ -2886,7 +2921,7 @@ $('#catEditor').addEventListener('change',e=>{
 });
 $('#catEditor').addEventListener('input',e=>{
   const fb=e.target.closest('[data-fbud]'); if(!fb)return;
-  setBudget(fb.dataset.fbud,curYM,Number(fb.value)||0);
+  setBudget(fb.dataset.fbud,curYM,nnum(fb.value));
   persist(); refreshSubtotals(); updateBudgetBar();
 });
 /* ── 예산 옮기기: 한쪽에서 빼고 다른 쪽에 더해 총액은 유지 ── */
@@ -2915,7 +2950,7 @@ function fillMv(){
   mvInfo();
 }
 function mvInfo(){
-  const f=byId($('#mvFrom').value), o=byId($('#mvTo').value), a=Number($('#mvAmt').value)||0;
+  const f=byId($('#mvFrom').value), o=byId($('#mvTo').value), a=nnum($('#mvAmt').value);
   const h=$('#mvHint');
   if(!f||!o){h.innerHTML='예산이 모자란 항목에 다른 항목의 남은 예산을 넘깁니다. 총 예산은 그대로 유지됩니다.';return;}
   const list=txOf(curYM);
@@ -2931,7 +2966,7 @@ $('#mvCancel').onclick=()=>{$('#moveBox').classList.add('hide'); $('#mvAmt').val
 ['#mvFrom','#mvTo'].forEach(x=>$(x).addEventListener('change',mvInfo));
 $('#mvAmt').addEventListener('input',mvInfo);
 $('#mvGo').onclick=async()=>{
-  const f=byId($('#mvFrom').value), o=byId($('#mvTo').value), a=Number($('#mvAmt').value)||0;
+  const f=byId($('#mvFrom').value), o=byId($('#mvTo').value), a=nnum($('#mvAmt').value);
   if(!f||!o){toast('옮길 항목을 골라 주세요.','warn');return;}
   if(f.id===o.id){toast('서로 다른 항목을 골라 주세요.','warn');return;}
   if(a<=0){toast('금액을 입력해 주세요.','warn');return;}
@@ -2952,7 +2987,7 @@ function fillAd(){
   adInfo(); renderAdLog();
 }
 function adInfo(){
-  const c=byId($('#adTo').value), a=Number($('#adAmt').value)||0, h=$('#adHint');
+  const c=byId($('#adTo').value), a=nnum($('#adAmt').value), h=$('#adHint');
   if(!c){h.innerHTML='총 예산이 늘어납니다. 다른 항목에서 옮겨오는 경우에는 [예산 옮기기]를 쓰세요.';return;}
   const b=leafBudget(c.id,curYM), used=spent(c.id,txOf(curYM));
   h.innerHTML=`<b>${esc(c.name)}</b> 예산 ${won(b)} → <b>${won(b+a)}</b> <span style="color:var(--muted)">(현재 사용 ${won(used)})</span>`+
@@ -2975,7 +3010,7 @@ $('#adCancel').onclick=()=>{$('#addBox').classList.add('hide'); $('#adAmt').valu
 $('#adTo').addEventListener('change',adInfo);
 $('#adAmt').addEventListener('input',adInfo);
 $('#adGo').onclick=()=>{
-  const c=byId($('#adTo').value), a=Number($('#adAmt').value)||0, why=$('#adWhy').value;
+  const c=byId($('#adTo').value), a=nnum($('#adAmt').value), why=$('#adWhy').value;
   if(!c){toast('늘릴 항목을 골라 주세요.','warn');return;}
   if(a<=0){toast('금액을 입력해 주세요.','warn');return;}
   setBudget(c.id,curYM,leafBudget(c.id,curYM)+a);
@@ -3153,7 +3188,7 @@ function renderAcct(){
     list.map((a,i)=>`<div class="acctrow" data-aid="${a.id}">
       <div><b>${esc(a.bank)}</b></div>
       <div class="ause">${esc(a.use||'')}</div>
-      <div class="num"><input class="binput num" type="number" step="1000" data-abal="${a.id}" value="${a.amount||''}" placeholder="0"></div>
+      <div class="num"><input class="binput num" type="text" inputmode="numeric" data-money data-abal="${a.id}" value="${a.amount?nfmt(a.amount):''}" placeholder="0"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn ico" data-aup="${a.id}" title="한 칸 위로" aria-label="한 칸 위로"${i===0?' disabled':''}>${ICON.up}</button>
         <button class="btn ico" data-adn="${a.id}" title="한 칸 아래로" aria-label="한 칸 아래로"${i===list.length-1?' disabled':''}>${ICON.down}</button>
@@ -3214,7 +3249,7 @@ function renderGoal(){
       </div>
       ${barHTML(pct,over)}
       <div class="gfoot"><span>${g.manual?
-        '<input class="binput gdone" type="number" step="10000" data-gdone="'+g.id+'" value="'+(g.done||'')+'" placeholder="0"> / '+won(g.target)
+        '<input class="binput gdone" type="text" inputmode="numeric" data-money="+" data-gdone="'+g.id+'" value="'+(g.done?nfmt(g.done):'')+'" placeholder="0"> / '+won(g.target)
         :won(done)+' / '+won(g.target)}</span>
         <span class="${over?'ok':''}">${over?'목표 달성':pct+'% · '+won(left)+' 남음'}</span></div>
     </div>`;}).join('');
@@ -3259,10 +3294,10 @@ async function wishForm(w){
     {key:'star',label:'얼마나 갖고 싶나요',type:'select',options:st,value:w?(w.star||3):3,half:true},
     {key:'memo',label:'메모',value:w?(w.memo||''):'',ph:'다음 세일 때 다시 보기'}
   ],{ok:w?'저장':'추가',sub:'적어 두고 며칠 지나서 다시 보면, 사야 할지 아닐지가 훨씬 또렷해집니다.',
-     check:v=>!v.name?'이름을 적어 주세요.':(!Number(v.price)?'가격을 적어 주세요.':null)});
+     check:v=>!v.name?'이름을 적어 주세요.':(!nnum(v.price)?'가격을 적어 주세요.':null)});
   if(!v)return;
-  if(w)Object.assign(w,{name:v.name,price:Number(v.price),star:Number(v.star),memo:v.memo});
-  else db.wish.push({id:nid('w'),name:v.name,price:Number(v.price),star:Number(v.star),
+  if(w)Object.assign(w,{name:v.name,price:nnum(v.price),star:Number(v.star),memo:v.memo});
+  else db.wish.push({id:nid('w'),name:v.name,price:nnum(v.price),star:Number(v.star),
     memo:v.memo,state:'want',at:Date.now()});
   persist(); renderWish(); toast(w?'고쳤습니다.':'적어 두었습니다.','ok');
 }
@@ -3391,9 +3426,9 @@ async function bigForm(x){
     {key:'m',label:'나가는 달',type:'select',options:months,value:x?x.m:(new Date().getMonth()+1),half:true},
     {key:'amount',label:'금액 (원)',type:'number',req:true,step:1000,value:x?x.amount:'',ph:'350000',half:true}
   ],{ok:x?'저장':'추가',sub:'해마다 한두 번 나가는 돈을 미리 적어 둡니다.',
-     check:v=>!v.name?'이름을 적어 주세요.':(!Number(v.amount)?'금액을 적어 주세요.':null)});
+     check:v=>!v.name?'이름을 적어 주세요.':(!nnum(v.amount)?'금액을 적어 주세요.':null)});
   if(!v)return;
-  const m=Number(v.m), amt=Number(v.amount);
+  const m=Number(v.m), amt=nnum(v.amount);
   if(x){x.name=v.name; x.m=m; x.amount=amt;}
   else db.bigs.push({id:nid('b'),name:v.name,m,amount:amt,paid:{}});
   persist(); renderBig(); toast(x?'고쳤습니다.':'추가했습니다.','ok');
@@ -3419,14 +3454,14 @@ async function acctForm(a){
   const v=await askForm(a?'통장 고치기':'통장 추가',[
     {key:'bank',label:'은행',req:true,value:a?a.bank:'',ph:'신한',half:true},
     {key:'use',label:'용도',value:a?a.use:'',ph:'생활비',half:true},
-    {key:'amount',label:'지금 잔액 (원)',type:'number',step:1000,value:a?a.amount:'',ph:'0',
+    {key:'amount',label:'지금 잔액 (원)',type:'number',neg:true,value:a?a.amount:'',ph:'0',
      hint:'나중에 목록에서 바로 고칠 수 있습니다.'}
   ],{ok:a?'저장':'추가',
      sub:'비상금·예적금·청약·투자처럼 돈이 남아 있는 통장만 적습니다. 매달 다 쓰는 소비용 통장은 넣지 않습니다.',
      check:v=>v.bank?null:'은행 이름을 적어 주세요.'});
   if(!v)return;
-  if(a){a.bank=v.bank; a.use=v.use; a.amount=Number(v.amount)||0;}
-  else db.accts.push({id:nid('a'),bank:v.bank,use:v.use,amount:Number(v.amount)||0});
+  if(a){a.bank=v.bank; a.use=v.use; a.amount=nnum(v.amount);}
+  else db.accts.push({id:nid('a'),bank:v.bank,use:v.use,amount:nnum(v.amount)});
   persist(); renderAcct();
 }
 $('#acctAdd').onclick=()=>acctForm(null);
@@ -3450,7 +3485,7 @@ $('#acctBox').addEventListener('click',async e=>{
 $('#acctBox').addEventListener('input',e=>{
   const i=e.target.closest('[data-abal]'); if(!i)return;
   const a=(db.accts||[]).find(v=>v.id===i.dataset.abal); if(!a)return;
-  a.amount=Number(i.value)||0; persist();
+  a.amount=nnum(i.value); persist();
   const t=(db.accts||[]).reduce((s,x)=>s+(x.amount||0),0);
   const b=$('#acctBox').querySelector('.bigsum b'); if(b)b.textContent=won(t);
 });
@@ -3504,14 +3539,14 @@ async function goalForm(g){
   ],{ok:g?'저장':'추가',sub:'저축으로 기록한 돈이 쌓이는 만큼 진행률이 저절로 찹니다.',
      check:v=>{
        if(!v.name)return '목표 이름을 적어 주세요.';
-       if(!Number(v.target))return '목표 금액을 적어 주세요.';
+       if(!nnum(v.target))return '목표 금액을 적어 주세요.';
        if(isNew(v)){
          if(!v.newName)return '직접 입력할 이름을 적어 주세요.';
          if(v.newMode==='cat'&&!v.newParent)return '저축 대분류를 먼저 만들어 주세요.';
        }
        return null;}});
   if(!v)return;
-  const target=Number(v.target), due=/^\d{4}-\d{2}$/.test(v.due)?v.due:'';
+  const target=nnum(v.target), due=/^\d{4}-\d{2}$/.test(v.due)?v.due:'';
   const from=(g&&g.from)||curYear+'-01';
   let catId=v.catId, manual=false, label='', made='';
   if(catId==='__new'){
@@ -3533,7 +3568,7 @@ $('#goalAdd').onclick=()=>goalForm(null);
 $('#goalBox').addEventListener('input',e=>{
   const i=e.target.closest('[data-gdone]'); if(!i)return;
   const g=(db.goals||[]).find(x=>x.id===i.dataset.gdone); if(!g)return;
-  g.done=Number(i.value)||0; persist();
+  g.done=nnum(i.value); persist();
   const row=i.closest('.goalrow'), pct=g.target?Math.round(g.done/g.target*100):0, left=g.target-g.done;
   const tail=row.querySelector('.gfoot span:last-child');
   setBar(row,pct,left<=0); row.classList.toggle('done',left<=0);
@@ -4267,7 +4302,7 @@ function renderSMS(){
         <div class="sdt"><input type="date" data-sdate value="${x.date}"></div>
         <div class="sshop"><input type="text" data-sshop value="${esc(x.shop)}" placeholder="가맹점">
           <span>${esc(x.issuer)}${x.card?' ('+esc(x.card)+')':''}${x.hh?' · '+x.hh+':'+x.mi:''}${x.payer?' · '+esc(x.payer):''}${x.kind==='취소'?' · 취소':''}${x.inst&&x.inst!=='일시불'?' · '+esc(x.inst):''}</span></div>
-        <div class="samt"><div class="samtin"><span class="sgn${x.kind==='취소'?' plus':''}">${x.kind==='취소'?'+':'−'}</span><input class="binput num" type="number" min="0" step="10" data-samt placeholder="${x.fx?'원화 금액':'금액'}" value="${x.amt||''}"></div>${x.fx?`<span class="fxnote">${esc(x.fx)}${x.ctry?' · '+esc(x.ctry):''}</span>`:''}</div>
+        <div class="samt"><div class="samtin"><span class="sgn${x.kind==='취소'?' plus':''}">${x.kind==='취소'?'+':'−'}</span><input class="binput num" type="text" inputmode="numeric" data-money="+" data-samt placeholder="${x.fx?'원화 금액':'금액'}" value="${x.amt?nfmt(x.amt):''}"></div>${x.fx?`<span class="fxnote">${esc(x.fx)}${x.ctry?' · '+esc(x.ctry):''}</span>`:''}</div>
         <select data-scat>${leafOptionsHTML(cat,['expense'],x.date.slice(0,7))}</select>
         <select data-smet>${db.methods.map(m=>`<option${m===me?' selected':''}>${esc(m)}</option>`).join('')}</select>
         <div class="row"><button class="btn sm primary" data-sok="${x.id}">반영</button>${meta.ledgers.length>1?`<button class="btn sm" data-smove="${x.id}" title="다른 가계부로 보내기">보내기</button>`:''}<button class="btn sm ghost" data-sno="${x.id}">무시</button></div>
@@ -4279,7 +4314,7 @@ function readRow(row,x){
         am=row.querySelector('[data-samt]');
   if(dt&&dt.value)x.date=dt.value;
   if(sh)x.shop=sh.value.trim()||x.shop;
-  const amt=am?Number(am.value)||0:x.amt;
+  const amt=am?nnum(am.value):x.amt;
   if(!amt)return null;
   x.amt=amt; x.mod=Date.now();
   return amt;
@@ -4316,7 +4351,7 @@ $('#smsList').addEventListener('input',e=>{
   const row=e.target.closest('.smsrow'); if(!row)return;
   const x=(db.pending||[]).find(p=>p.id===row.dataset.sid); if(!x)return;
   const a=e.target.closest('[data-samt]'), dt=e.target.closest('[data-sdate]'), sh=e.target.closest('[data-sshop]');
-  if(a)x.amt=Number(a.value)||0;
+  if(a)x.amt=nnum(a.value);
   if(dt&&dt.value)x.date=dt.value;
   if(sh)x.shop=sh.value;
   x.mod=Date.now(); persist();
