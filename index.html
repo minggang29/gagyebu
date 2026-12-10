@@ -1820,6 +1820,8 @@ function cardBill(ym){
 /* ══════════════ 3. 상태 ══════════════ */
 const today=new Date();
 const pad=n=>String(n).padStart(2,'0');
+/* 화면이나 가계부를 바꾸면 늘 맨 위부터 — 앞에서 내려둔 자리가 남지 않게 */
+function toTop(){try{window.scrollTo({top:0,behavior:'auto'});}catch(e){window.scrollTo(0,0);}}
 /* ── 돈 칸: 세 자리마다 쉼표 ──
    type=number 는 쉼표를 담지 못해 글자 칸으로 두고 직접 넣는다.
    data-money="+" 는 음수를 받지 않는 칸. */
@@ -1865,8 +1867,7 @@ $$('.navbtn').forEach(b=>b.onclick=()=>{
   const pg=b.dataset.page;
   if(pg==='setup')renderSetup(); else if(pg==='year')renderYear();
   else if(pg==='plan')renderPlan(); else renderMonth();
-  /* 새 화면은 늘 맨 위부터 — 앞 화면에서 내려둔 자리가 그대로 남지 않게 */
-  try{window.scrollTo({top:0,behavior:'auto'});}catch(e){window.scrollTo(0,0);}
+  toTop();
 });
 
 /* ══════════════ 5. 월별 기록 ══════════════ */
@@ -3777,6 +3778,7 @@ async function switchLedger(id){
   fh=null; fhName=''; pendingH=null; fsMsg=''; editingId=null;
   open.clear(); roots().forEach(c=>open.add(c.id));
   refreshSelects(); resetForm(); renderMonth(); renderSetup(); renderLedgerUI(); initFS();
+  applyCards(); toTop();
   toast('‘'+curLedger().name+'’(으)로 전환했습니다.','ok');
 }
 function createLedger(name,base){
@@ -3787,6 +3789,7 @@ function createLedger(name,base){
   persist();
   open.clear(); roots().forEach(c=>open.add(c.id));
   refreshSelects(); resetForm(); renderMonth(); renderSetup(); renderLedgerUI(); renderFsUI();
+  applyCards(); toTop();
   if(cloud){pushIndex(); syncNow(false);}
 }
 $('#ledgerSel').onchange=e=>switchLedger(e.target.value);
