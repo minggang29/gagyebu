@@ -296,7 +296,13 @@ code{background:var(--surface-2); border:1px solid var(--line-2); border-radius:
 .dw{font-size:11.5px; font-weight:700; color:var(--muted); flex:none}
 .dw.sun{color:var(--out)} .dw.sat{color:var(--save)}
 .dnote{font-size:11.5px; font-weight:600; color:var(--save); flex:none;
-  max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-family:inherit; border:0; background:transparent; cursor:pointer;
+  padding:3px 6px; margin:-3px 0; border-radius:6px; transition:.13s}
+.dnote:hover{background:var(--save-soft)}
+.dnote.add{color:var(--muted); font-weight:700; opacity:.4}
+.dsep:hover .dnote.add{opacity:1}
+.dnote.add:hover{color:var(--save); background:var(--save-soft)}
 .dline{flex:1; height:1px; background:var(--line-2); min-width:20px}
 .dcnt{font-size:11.5px; color:var(--muted); font-weight:700; flex:none}
 .dsum{font-size:13px; font-weight:800; flex:none}
@@ -1976,21 +1982,24 @@ function renderCalendar(list){
   $('#cPick').value=curYM;
   $('#calSum').innerHTML=max?`가장 많이 쓴 날 <b class="num">${won(max)}</b>`:'';
 }
-/* 날짜 칸을 눌러 그날의 메모를 남긴다 */
-$('#calendar').addEventListener('click',async e=>{
-  const c=e.target.closest('.cd[data-day]'); if(!c)return;
-  const d=Number(c.dataset.day), key=curYM+'-'+pad2(d);
-  const cur=(db.notes||{})[key]||'';
-  const [y,m]=curYM.split('-').map(Number);
+/* 그날의 메모 — 달력에서도, 거래 내역의 날짜 줄에서도 같은 창을 쓴다 */
+async function editNote(date){
+  const [y,m,d]=date.split('-').map(Number);
+  const cur=(db.notes||{})[date]||'';
   const W=['일','월','화','수','목','금','토'][new Date(y,m-1,d).getDay()];
   const n=await askText(`${m}월 ${d}일 (${W}) 메모`,
     {input:cur,placeholder:'예: 동창 모임, 제주 여행',ok:cur?'저장':'추가',allowEmpty:true});
-  if(n===false)return;                    /* 취소 */
+  if(n===false)return false;              /* 취소 */
   db.notes=db.notes||{};
   const t=String(n).trim().slice(0,24);
-  if(t)db.notes[key]=t; else delete db.notes[key];
-  persist(); renderCalendar(txOf(curYM));
+  if(t)db.notes[date]=t; else delete db.notes[date];
+  persist();
   toast(t?'메모를 저장했습니다.':'메모를 지웠습니다.');
+  return true;
+}
+$('#calendar').addEventListener('click',async e=>{
+  const c=e.target.closest('.cd[data-day]'); if(!c)return;
+  if(await editNote(curYM+'-'+pad2(Number(c.dataset.day))))renderCalendar(txOf(curYM));
 });
 /* 달력에서 달을 바꿀 때, 위쪽 카드 높이가 달라져도 달력이 제자리에 머물게 한다 */
 const keepCal=fn=>keepAt('#sec-cal',fn);
@@ -2428,7 +2437,8 @@ function renderTx(list){
     html+=`<tr class="dsep ${open?'':'closed'}" data-dtg="${date}"><td colspan="7">
       <div class="dsepin"><button class="twist ${open?'open':''}" tabindex="-1">▶</button>
       <b class="num">${mm}. ${pad2(dd)}</b><span class="dw ${wd==='일'?'sun':wd==='토'?'sat':''}">(${wd})</span>
-      ${note?`<span class="dnote">📝 ${esc(note)}</span>`:''}
+      ${note?`<button class="dnote" data-note="${date}" title="메모 고치기">📝 ${esc(note)}</button>`
+            :`<button class="dnote add" data-note="${date}" title="이 날짜에 메모 남기기">＋ 메모</button>`}
       <span class="dline"></span>
       <span class="dcnt">${items.length}건</span>
       <span class="num dsum" style="color:${net<0?'var(--out)':'var(--in)'}">${net<0?'−'+won(-net):'+'+won(net)}</span></div></td></tr>`;
@@ -2451,9 +2461,15 @@ function renderTx(list){
 }
 /* 날짜 묶음 접기 */
 $('#txList').addEventListener('click',e=>{
+  if(e.target.closest('[data-note]'))return;      /* 메모 단추는 접기와 따로 논다 */
   const h=e.target.closest('[data-dtg]'); if(!h)return;
   const d=h.dataset.dtg; txClosed[d]?delete txClosed[d]:txClosed[d]=true;
   renderTx(txOf(curYM));
+});
+
+$('#txList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-note]'); if(!b)return;
+  if(await editNote(b.dataset.note)){renderTx(txOf(curYM)); renderCalendar(txOf(curYM));}
 });
 
 /* ── 입력 폼 ── */
