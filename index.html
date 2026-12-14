@@ -1778,7 +1778,10 @@ const txOf=ym=>db.txs.filter(t=>t.date.slice(0,7)===ym);
 const txOfYear=y=>db.txs.filter(t=>t.date.slice(0,4)===String(y));
 function sumType(list,t){return list.filter(x=>typeOf(x.catId)===t).reduce((s,x)=>s+x.amount,0);}
 function spent(id,list){const set=new Set(descend(id));return list.filter(t=>set.has(t.catId)).reduce((s,t)=>s+t.amount,0);}
-const leafBudget=(id,ym)=>db.mode==='fixed'?(db.fixed[id]||0):((db.monthly[ym]||{})[id]||0);
+/* 그 달에 쓰지 않기로 한 항목은 적어 둔 금액이 있어도 그 달 예산에서 빠진다.
+   금액을 지우지 않으므로 다시 넣으면 원래 예산이 그대로 돌아온다. */
+const leafBudget=(id,ym)=>hiddenIn(id,ym)?0
+  :(db.mode==='fixed'?(db.fixed[id]||0):((db.monthly[ym]||{})[id]||0));
 const budgetOf=(id,ym)=>leaves(id).reduce((s,l)=>s+leafBudget(l,ym),0);
 function setBudget(id,ym,v){
   if(db.mode==='fixed'){v?db.fixed[id]=v:delete db.fixed[id];}
